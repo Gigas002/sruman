@@ -15,7 +15,7 @@ version = "0.1.0"
 clap = { version = "4", features = ["derive"] }
 # xz: pure Rust, with a multithreaded block decoder (Valve's archives are
 # multi-block: ~1.1 s vs ~9 s single-threaded for sniper); no C build.
-lzma-rust2 = { version = "0.25", default-features = false, features = ["std", "xz", "optimization"] }
+lzma-rust2 = { version = "0.26", default-features = false, features = ["std", "xz", "optimization"] }
 libsruman = { path = "libsruman", version = "0.1.0", default-features = false }
 # Profiles (`profiles/*.toml`): the format sruman, lootrs and gaki share.
 libgameprofiles = "0.1"
