@@ -1323,6 +1323,27 @@ before the binary, and Phase 4's commands get modes for free.
 - [ ] **6.7** Level 2: Debian's apt and dpkg in the SDK image under
       bubblewrap, for packages with scripts and dependency resolution.
 
+### Phase 7 — the layered architecture (2026-12-06)
+
+Brings sruman onto [ARCHITECTURE.md](ARCHITECTURE.md) (§0, "Migration pending") without
+changing anything a user sees: the same commands, flags, output, files and exit codes.
+Asked (the user, 2026-12-05, QA selector): the full migration; dependencies to their
+latest versions, majors included; dependabot grouped. Done when §0 lists no pending item
+and `scripts/gates.sh`, with the `crates` gate, passes.
+
+The ports §7.7 asks for are in place: `Fetch` (a local fixture server in the tests),
+`Output`'s input and terminal flags, the environment as a lookup. The process tests drive
+real processes, so they keep the real clock (DECISIONS.md, 2026-12-06).
+
+| Risk | Check | Decides |
+| ---- | ----- | ------- |
+| Moving modules or docs changes behaviour | `help.rs`'s snapshots and `cli.rs`, plus every command's `--help` and the offline commands against a temp store, before and after | Nothing ships until they're identical |
+
+- [x] **7.1** Dependencies updated, dependabot grouped (45e549b).
+- [ ] **7.2** Workspace lints; public items documented; module folders; crate READMEs.
+- [ ] **7.3** The template's scripts and the `crates` gate in CI; AGENTS.md's commands;
+      §0's Migration pending emptied.
+
 ---
 
 ## Downstream integration (later; recorded here to check the API against)

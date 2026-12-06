@@ -50,3 +50,14 @@ weekly pull request, and every GitHub Actions update into another. **Why**: one 
 request a week to review, and the lockfile moves as a whole. **Alternatives**: majors in
 pull requests of their own (more pull requests). **Cost**: a major that breaks the build
 holds the whole group until it's fixed in that pull request.
+
+## 2026-12-06 The process tests keep the real clock
+
+**Decision**: the tests of `process::stop`, `diag::run_tool`, the fetch stall timeout and
+the supervisor run real processes and sockets on the real clock; their only time
+assertions are upper bounds 10 times or more above the timeout they check (300 ms against
+3 to 5 s). **Why**: what they test is that a real child or a real connection is stopped in
+time; a fake clock can't make a real process exit. Everything else that needs time, input
+or a service already has its port (ARCHITECTURE.md §7.7). **Alternatives**: a `Clock`
+port in the polling loops (the tests would still wait for real processes). **Cost**: a
+machine slowed tenfold could fail them.
