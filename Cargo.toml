@@ -54,3 +54,6 @@ tracing-subscriber = { version = "0.3", default-features = false, features = [
 # HTTP for the default `Fetch`; rustls on ring (no AWS-LC C build), bundled
 # webpki roots, no gzip (archives are fetched byte-exact, with Range).
 ureq = { version = "3", default-features = false, features = ["rustls"] }
+
+[profile.release]
+strip = true

@@ -4,27 +4,17 @@ How sruman is structured, and what must hold before any change is committed. The
 rules, not suggestions: "must" means a reviewer (or an audit) treats a violation as a
 defect. When a rule doesn't fit, change this document in the same commit and record why in
 [`DECISIONS.md`](DECISIONS.md). The rules come from the rust template; §0 says how they map
-onto this repository, and what doesn't follow them yet.
+onto this repository.
 
 ## 0. This repository
 
-| Crate | Layer | Status | Owns |
-| ----- | ----- | ------ | ---- |
-| `libsruman` | Domain and use cases | exists | Steam Linux Runtimes: catalog, fetching, installing, syncing, overlays, prefixes, launching through profiles |
-| `sruman` | Frontend | exists | The binary: cli, config, settings, logger, output |
+| Crate | Layer | Owns |
+| ----- | ----- | ---- |
+| `libsruman` | Domain and use cases | Steam Linux Runtimes: catalog, fetching, installing, syncing, overlays, prefixes, launching through profiles |
+| `sruman` | Frontend | The binary: cli, config, settings, logger, output |
 
 What each may depend on, and who owns what: [CRATES.md](CRATES.md). The crates sit at the
 repository root, not in `crates/` (§2).
-
-### Migration pending
-
-The code predates these rules; the refactor that brings it here comes next (the user,
-2026-12-05). Until it lands, this is what differs. Nothing here excuses new code from a rule:
-new code follows the rules, and a change that touches an item below moves it toward them.
-
-- **Manifests against [CRATES.md](CRATES.md)**: none break it (2026-12-05), apart from the planned crates.
-- **Tooling** from the template: `scripts/gates.sh` (with the `crates` gate, `scripts/check_crates.py`), `stress.sh`, `coverage.sh` and `measure.py`. Until then, the commands in AGENTS.md.
-- **Tests**: hand-written fakes at ports (§7.7) wherever a test needs time, input, a terminal or a service.
 
 ---
 

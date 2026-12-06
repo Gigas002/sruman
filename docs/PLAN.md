@@ -1346,8 +1346,9 @@ real processes, so they keep the real clock (DECISIONS.md, 2026-12-06).
       (DECISIONS.md); 14 single-file modules became folders, `runlog`'s inline tests a
       sibling `tests.rs` (284 tests before and after); the golden (every `--help`, 21
       offline commands) is identical.
-- [ ] **7.3** The template's scripts and the `crates` gate in CI; AGENTS.md's commands;
-      §0's Migration pending emptied.
+- [x] **7.3** The template's scripts and the `crates` gate in CI; AGENTS.md's commands;
+      §0's Migration pending emptied. Release binaries stripped. `scripts/stress.sh 20`
+      found two flaky CLI tests (7c8c1c2); then 11 binaries, 0 failures, twice.
 
 ---
 
