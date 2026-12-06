@@ -25,6 +25,8 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- Dependencies updated within their versions; dependabot groups its updates into one
+  weekly pull request.
 - Build ids may have letters after a number (`3c.0.20261103.268067`).
 - `import` of a directory copies only its newest `<name>_platform_*`
   folder; Steam's copies keep old ones after an update.
