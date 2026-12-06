@@ -247,3 +247,18 @@ passes.
 `relocate` costs one pass over `/proc` per folder that moves: 0.16 s for all
 eight folders with 415 processes and about 4,000 open files.
 
+
+## 7. Audit pass after the architecture refactor (2026-12-07)
+
+Covers what the refactor (phase 7 of [PLAN.md](PLAN.md)) wrote or moved, and a re-check that
+archive extraction still refuses entries that leave the install directory (absolute paths,
+`..`, symlinks out of the archive, writing through a symlink). Gates green at the three
+feature levels (208, 277 and 277 tests); `scripts/stress.sh 20`: 20 × 11 binaries,
+0 failures; coverage 84.21 % of lines.
+
+| Finding | Severity | Status |
+| ------- | -------- | ------ |
+| CI's deny workflow checked licenses only; the gates check everything. | low | Fixed (0a9bec9) |
+| Version: 0.1.0, the last release, bumped to 0.2.0 (`KeptBecause` and `CleanPolicy` changed). The JSON snapshot shows the version, so it follows each bump. | — | Done (22dbedc) |
+
+Nothing else was found.
