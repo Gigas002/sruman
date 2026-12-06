@@ -61,3 +61,12 @@ time; a fake clock can't make a real process exit. Everything else that needs ti
 or a service already has its port (ARCHITECTURE.md §7.7). **Alternatives**: a `Clock`
 port in the polling loops (the tests would still wait for real processes). **Cost**: a
 machine slowed tenfold could fail them.
+
+## 2026-12-06 The command line's definitions are exempt from `missing_docs`
+
+**Decision**: `sruman::cli` allows `missing_docs`; every other public item is documented.
+**Why**: clap prints a definition's doc comment in `--help`, so documenting the
+positional arguments and values that have no help text today would change what sruman
+prints; the refactor changes nothing a user sees. **Alternatives**: documenting them
+(changes `--help` and the help snapshots). **Cost**: a new argument without a doc comment
+isn't flagged; the help snapshots still show it.

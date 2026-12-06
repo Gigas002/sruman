@@ -22,6 +22,7 @@ pub mod supervisor;
 mod tests;
 
 #[derive(Debug, thiserror::Error)]
+/// Why a command failed, and its exit code.
 pub enum AppError {
     /// Bad input or configuration: an unknown name, a broken profile, a
     /// runtime that isn't installed (exit 2).
@@ -51,13 +52,21 @@ pub enum AppError {
 
     /// An error reported by a detached supervisor.
     #[error("{message}")]
-    Supervisor { code: u8, message: String },
+    /// An error reported by a detached supervisor.
+    Supervisor {
+        /// The exit code it chose.
+        code: u8,
+        /// What it reported.
+        message: String,
+    },
 
     #[error("failed to write output: {0}")]
+    /// Writing the output failed (exit 1).
     Output(#[from] io::Error),
 }
 
 impl AppError {
+    /// The process's exit code for this error.
     pub fn exit_code(&self) -> u8 {
         match self {
             Self::Invalid(_) => 2,
@@ -164,36 +173,45 @@ pub fn indent(lines: &[String]) -> String {
 
 /// What every handler gets.
 pub struct App<'a> {
+    /// The resolved settings.
     pub settings: &'a Settings,
+    /// Where output goes.
     pub out: &'a mut Printer,
 }
 
 impl App<'_> {
+    /// The runtime store.
     pub fn store(&self) -> Store {
         Store::open(&self.settings.dirs.app.runtimes)
     }
 
+    /// The runtime catalog.
     pub fn catalog(&self) -> &Catalog {
         &self.settings.catalog
     }
 
+    /// The home directory.
     pub fn home(&self) -> &Path {
         &self.settings.dirs.home
     }
 
     #[cfg(feature = "download")]
+    /// The sync index's cache.
     pub fn sync_dir(&self) -> libsruman::sync::SyncDir {
         libsruman::sync::SyncDir::new(&self.settings.dirs.app.sync_cache)
     }
 
+    /// The profiles, as loaded from the profiles directory.
     pub fn profiles(&self) -> LoadedProfiles {
         model::load_dir(&self.settings.dirs.app.profiles)
     }
 
+    /// The games, as loaded from the games file.
     pub fn games(&self) -> LoadedGames {
         model::load_games(&self.settings.dirs.app.games_file)
     }
 
+    /// What validating a profile or game needs.
     pub fn validation(&self) -> ValidationContext<'_> {
         ValidationContext {
             home: self.home(),
@@ -201,6 +219,7 @@ impl App<'_> {
         }
     }
 
+    /// What a prefix's locks need.
     pub fn prefix_ctx(&self) -> PrefixContext<'_> {
         PrefixContext {
             lock_dir: &self.settings.dirs.app.locks,

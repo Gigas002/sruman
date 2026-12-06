@@ -30,7 +30,9 @@ pub struct Printer {
     err_tty: bool,
     /// stdin is a terminal: prompts can be answered.
     interactive: bool,
+    /// `--json`: print JSON.
     pub json: bool,
+    /// `-q`: print less.
     pub quiet: bool,
     /// `--yes`: every prompt takes its default.
     pub yes: bool,
@@ -107,11 +109,13 @@ impl Printer {
         writeln!(self.out, "{marker} {text}")
     }
 
+    /// Prints `warning: <text>` to stderr.
     pub fn warning(&mut self, text: impl AsRef<str>) -> io::Result<()> {
         let label = paint(self.color_err, YELLOW_BOLD, "warning:");
         writeln!(self.err, "{label} {}", text.as_ref())
     }
 
+    /// Prints `error: <text>` to stderr.
     pub fn error(&mut self, text: impl AsRef<str>) -> io::Result<()> {
         let label = paint(self.color_err, RED_BOLD, "error:");
         writeln!(self.err, "{label} {}", text.as_ref())
@@ -199,6 +203,7 @@ impl Printer {
         writeln!(self.out, "{text}")
     }
 
+    /// Flushes stdout and stderr.
     pub fn flush(&mut self) -> io::Result<()> {
         self.out.flush()?;
         self.err.flush()
@@ -367,6 +372,7 @@ impl Progress for Bar<'_> {
 pub struct Buffer(Arc<Mutex<Vec<u8>>>);
 
 impl Buffer {
+    /// What was written, as text.
     pub fn text(&self) -> String {
         let bytes = self.0.lock().unwrap_or_else(|e| e.into_inner());
         String::from_utf8_lossy(&bytes).into_owned()

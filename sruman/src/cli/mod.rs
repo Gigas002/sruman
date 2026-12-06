@@ -4,6 +4,10 @@
 //! options, so clap rejects the rest; runtime refs and names are checked
 //! while parsing.
 
+// clap shows doc comments in `--help`: documenting the arguments and values that have no
+// help text would change what sruman prints (docs/DECISIONS.md, 2026-12-06).
+#![allow(missing_docs)]
+
 use std::path::PathBuf;
 
 use clap::{ArgAction, Args, Parser, Subcommand, ValueEnum};

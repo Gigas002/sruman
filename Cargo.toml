@@ -2,6 +2,10 @@
 members = ["libsruman", "sruman"]
 resolver = "3"
 
+[workspace.lints.rust]
+missing_docs = "warn"
+unsafe_code = "forbid"
+
 [workspace.package]
 edition = "2024"
 license = "GPL-3.0-or-later"

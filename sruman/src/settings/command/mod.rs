@@ -20,28 +20,41 @@ mod tests;
 pub enum Command {
     /// `sync [--force]`.
     #[cfg(feature = "download")]
-    Sync { force: bool },
+    Sync {
+        /// `--force`: fetch even if the index is fresh.
+        force: bool,
+    },
     /// `install <rt>[=build]…`.
     #[cfg(feature = "download")]
     Install {
+        /// The runtimes, each with an optional build.
         targets: Vec<RuntimeRef>,
+        /// `--needed`: skip what's installed already.
         needed: bool,
+        /// `--download-only`: download without installing.
         download_only: bool,
     },
     /// `upgrade [rt…]`; empty upgrades every installed runtime.
     #[cfg(feature = "download")]
     Upgrade {
+        /// The runtimes; empty upgrades every installed one.
         targets: Vec<String>,
         /// `--sync`: refresh the index first.
         sync: bool,
+        /// `--allow-downgrade`: go back to the channel's build when an installed one is newer.
         allow_downgrade: bool,
+        /// `--download-only`: download without installing.
         download_only: bool,
     },
     /// `outdated [rt…]`.
     #[cfg(feature = "download")]
-    Outdated { targets: Vec<String> },
+    Outdated {
+        /// The runtimes; empty checks every installed one.
+        targets: Vec<String>,
+    },
     /// `remove <rt>[=build]…`.
     Remove {
+        /// The runtimes, each with an optional build.
         targets: Vec<RuntimeRef>,
         /// Skip the profile check (a build in use is never removed).
         force: bool,
@@ -49,33 +62,54 @@ pub enum Command {
     /// `search [regex…]`.
     #[cfg(feature = "download")]
     Search {
+        /// The regular expressions to match.
         terms: Vec<String>,
         /// `--packages`: search the package manifests.
         packages: bool,
     },
     /// `info <rt>[=build]…`: installed builds, else the sync index.
     Info {
+        /// The runtimes, each with an optional build.
         targets: Vec<RuntimeRef>,
+        /// `--packages`: list the packages too.
         packages: bool,
     },
     /// `runtimes`: installed runtimes (`-q`: names only).
-    Runtimes { quiet: bool },
+    Runtimes {
+        /// Names only.
+        quiet: bool,
+    },
     /// `builds <rt>`: builds on the server.
     #[cfg(feature = "download")]
-    Builds { runtime: String },
+    Builds {
+        /// The runtime.
+        runtime: String,
+    },
     /// `files <rt>[=build]`.
-    Files { runtime: RuntimeRef },
+    Files {
+        /// The runtime, with an optional build.
+        runtime: RuntimeRef,
+    },
     /// `verify [rt[=build]…]`; empty checks every installed build.
     Verify {
+        /// The builds; empty checks every installed one.
         targets: Vec<RuntimeRef>,
         /// `--full`: content hashes.
         full: bool,
     },
     /// `clean [--all]`.
     #[cfg(feature = "download")]
-    Clean { all: bool },
+    Clean {
+        /// `--all`: also remove the old builds `keep_versions` allows.
+        all: bool,
+    },
     /// `import <archive|dir>…`; absolute after [`Command::resolve`].
-    Import { sources: Vec<PathBuf>, link: bool },
+    Import {
+        /// The archives or directories.
+        sources: Vec<PathBuf>,
+        /// `--link`: link a directory instead of copying it.
+        link: bool,
+    },
 
     /// `run <game> [-- args…]`.
     Run(Run),
@@ -84,35 +118,59 @@ pub enum Command {
     /// `shell [-p <profile>]`; the profile is set after
     /// [`Command::resolve`].
     Shell {
+        /// `-p`; `default_profile` after [`Command::resolve`].
         profile: Option<String>,
+        /// `--debug`: pressure-vessel's debug shell.
         debug: bool,
     },
     /// `status`.
     Status,
     /// `stop <game|profile|pid>…`.
-    Stop { targets: Vec<String> },
+    Stop {
+        /// Games, profiles or process ids.
+        targets: Vec<String>,
+    },
     /// `killall`.
     Killall,
     /// `list`: games.
     List,
     /// `show <game>`.
-    Show { game: String },
+    Show {
+        /// The game.
+        game: String,
+    },
     /// `check [game|profile…]`; empty checks everything.
-    Check { targets: Vec<String> },
+    Check {
+        /// Games or profiles; empty checks everything.
+        targets: Vec<String>,
+    },
     /// `logs <game> [--path]`.
-    Logs { game: String, path_only: bool },
+    Logs {
+        /// The game.
+        game: String,
+        /// `--path`: print the log's path only.
+        path_only: bool,
+    },
     /// `init <profile>`.
-    Init { profile: String },
+    Init {
+        /// The profile.
+        profile: String,
+    },
     /// `profiles …`.
     Profiles(Profiles),
     /// `doctor [rt…]`, for the named runtimes or every installed one.
     #[cfg(feature = "diag")]
-    Doctor { runtimes: Vec<RuntimeRef> },
+    Doctor {
+        /// The runtimes; empty checks every installed one.
+        runtimes: Vec<RuntimeRef>,
+    },
     /// `steam …`.
     Steam(Steam),
     /// `provide-umu <rt>[=build] | --appid <id>`; exactly one is set.
     ProvideUmu {
+        /// The runtime, with an optional build.
         runtime: Option<RuntimeRef>,
+        /// `--appid`: the runtime of this Steam app.
         app_id: Option<u32>,
     },
 }
@@ -120,11 +178,15 @@ pub enum Command {
 /// `run <game>`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Run {
+    /// The game, from `games.toml`.
     pub game: String,
+    /// Arguments passed on to the game.
     pub args: Vec<String>,
     /// `-p`: another profile for this run.
     pub profile: Option<String>,
+    /// Whether sruman waits for the game.
     pub mode: LaunchMode,
+    /// `--debug`: pressure-vessel's debug shell instead of the game.
     pub debug: bool,
 }
 
@@ -134,10 +196,13 @@ pub struct Execute {
     /// A path (absolute after [`Command::resolve`]), or a bare program name
     /// looked up in the runtime's `PATH`.
     pub target: PathBuf,
+    /// Arguments passed on to the program.
     pub args: Vec<String>,
     /// `-p`, else `default_profile` (required after [`Command::resolve`]).
     pub profile: Option<String>,
+    /// Whether sruman waits for the program.
     pub mode: LaunchMode,
+    /// `--debug`: pressure-vessel's debug shell instead of the program.
     pub debug: bool,
 }
 
@@ -154,6 +219,7 @@ pub enum LaunchMode {
 }
 
 impl LaunchMode {
+    /// The mode for `--wait` and the hidden `--supervised`.
     pub fn new(wait: bool, supervised: bool) -> Self {
         match (wait, supervised) {
             (_, true) => Self::Supervised,
@@ -166,33 +232,61 @@ impl LaunchMode {
 /// `steam …`: runtime names, all of Steam's when empty.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Steam {
+    /// `steam status`.
     Status,
-    Link { runtimes: Vec<String> },
-    Unlink { runtimes: Vec<String> },
-    Verify { runtimes: Vec<String>, full: bool },
+    /// `steam link`.
+    Link {
+        /// The runtimes; empty links all of Steam's.
+        runtimes: Vec<String>,
+    },
+    /// `steam unlink`.
+    Unlink {
+        /// The runtimes; empty unlinks all of Steam's.
+        runtimes: Vec<String>,
+    },
+    /// `steam verify`.
+    Verify {
+        /// The runtimes; empty checks all of Steam's.
+        runtimes: Vec<String>,
+        /// `--full`: content hashes.
+        full: bool,
+    },
+    /// `steam clean`.
     Clean,
 }
 
 /// `profiles …`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Profiles {
+    /// `profiles list`.
     List,
+    /// `profiles show`.
     Show {
+        /// The profile.
         name: String,
     },
+    /// `profiles new`.
     New {
+        /// The profile's name.
         name: String,
+        /// The runtime, with an optional build.
         runtime: RuntimeRef,
+        /// `--mode`: container or overlay.
         mode: SlrMode,
         /// Absolute after [`Command::resolve`]; `None` uses
         /// `prefix_root/<name>`.
         prefix: Option<PathBuf>,
     },
+    /// `profiles edit`: opens the profile in the editor.
     Edit {
+        /// The profile.
         name: String,
     },
+    /// `profiles edit-games`: opens `games.toml` in the editor.
     EditGames,
+    /// `profiles delete`.
     Delete {
+        /// The profiles.
         names: Vec<String>,
         /// Also delete the prefix, unless shared or in use.
         prefix: bool,
@@ -207,7 +301,9 @@ pub struct UsageError(pub String);
 /// What resolution needs from outside the command line.
 #[derive(Debug, Clone, Copy)]
 pub struct Context<'a> {
+    /// The working directory, for relative paths.
     pub cwd: &'a Path,
+    /// The home directory, for `~`.
     pub home: &'a Path,
     /// `default_profile` from `config.toml`.
     pub default_profile: Option<&'a str>,

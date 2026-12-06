@@ -1,4 +1,5 @@
-#![forbid(unsafe_code)]
+//! The `sruman` binary: parses the command line, resolves the settings, starts the
+//! logger and runs the command. The modules are in the crate's library (`lib.rs`).
 
 use std::process::ExitCode;
 

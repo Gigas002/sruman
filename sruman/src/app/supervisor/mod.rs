@@ -86,7 +86,9 @@ impl Request<'_> {
 /// A started game.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Started {
+    /// The game's process id.
     pub pid: u32,
+    /// Its run log.
     pub log: PathBuf,
 }
 
@@ -575,6 +577,7 @@ fn quote(arg: &str) -> String {
     }
 }
 
+/// The run log's last line: `=== exit: code 0 — duration 00:01:02 ===`.
 pub fn footer(status: ExitStatus, elapsed: Duration) -> String {
     use std::os::unix::process::ExitStatusExt;
 

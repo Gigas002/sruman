@@ -1340,7 +1340,12 @@ real processes, so they keep the real clock (DECISIONS.md, 2026-12-06).
 | Moving modules or docs changes behaviour | `help.rs`'s snapshots and `cli.rs`, plus every command's `--help` and the offline commands against a temp store, before and after | Nothing ships until they're identical |
 
 - [x] **7.1** Dependencies updated, dependabot grouped (45e549b).
-- [ ] **7.2** Workspace lints; public items documented; module folders; crate READMEs.
+- [x] **7.2** Workspace lints; public items documented; module folders; crate READMEs.
+      The lints move from crate attributes into `[workspace.lints]`; sruman's library
+      gets its 144 missing docs, except `cli`, where clap would print them
+      (DECISIONS.md); 14 single-file modules became folders, `runlog`'s inline tests a
+      sibling `tests.rs` (284 tests before and after); the golden (every `--help`, 21
+      offline commands) is identical.
 - [ ] **7.3** The template's scripts and the `crates` gate in CI; AGENTS.md's commands;
       §0's Migration pending emptied.
 

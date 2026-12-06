@@ -16,17 +16,20 @@ use serde::Deserialize;
 #[cfg(test)]
 mod tests;
 
+/// The config file's name, in sruman's config directory.
 pub const FILE_NAME: &str = "config.toml";
 
 /// Raw contents of `config.toml`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FileConfig {
+    /// The daily app log's level.
     pub log_level: Option<LogLevel>,
     /// Daily app logs and run logs per game/profile to keep.
     pub log_keep: Option<usize>,
     /// Profile for `execute` and `shell` without `-p`.
     pub default_profile: Option<String>,
+    /// The channel of every runtime without one in `[channels]`.
     pub channel: Option<Channel>,
     /// Per-runtime channels, `[channels] sniper = "beta"`.
     #[serde(default)]
@@ -35,7 +38,9 @@ pub struct FileConfig {
     pub keep_versions: Option<usize>,
     /// Install a missing runtime at launch without asking (D12).
     pub auto_install: Option<bool>,
+    /// `auto`, `always` or `never`.
     pub color: Option<ColorChoice>,
+    /// Where new prefixes go.
     pub prefix_root: Option<PathBuf>,
     /// Steam's root folder, for `sruman steam`; found by itself without.
     pub steam_dir: Option<PathBuf>,
@@ -52,16 +57,23 @@ pub struct FileConfig {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Deserialize)]
 #[serde(rename_all = "lowercase")]
+/// How much the app log records.
 pub enum LogLevel {
+    /// Errors only.
     Error,
+    /// Warnings and errors.
     Warn,
     #[default]
+    /// What sruman does, and the above.
     Info,
+    /// Detail for debugging.
     Debug,
+    /// Everything.
     Trace,
 }
 
 impl LogLevel {
+    /// The level as `config.toml` spells it.
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Error => "error",
@@ -80,18 +92,30 @@ pub enum ColorChoice {
     /// Colors when stdout is a terminal and `NO_COLOR` is unset.
     #[default]
     Auto,
+    /// Always colors.
     Always,
+    /// Never colors.
     Never,
 }
 
 #[derive(Debug, thiserror::Error)]
+/// A `config.toml` that couldn't be loaded.
 pub enum ConfigError {
     #[error("failed to read {}: {source}", path.display())]
-    Io { path: PathBuf, source: io::Error },
+    /// It couldn't be read.
+    Io {
+        /// The file.
+        path: PathBuf,
+        /// Why.
+        source: io::Error,
+    },
 
     #[error("invalid {}: {source}", path.display())]
+    /// It isn't valid TOML or has unknown keys.
     Parse {
+        /// The file.
         path: PathBuf,
+        /// Why.
         source: toml::de::Error,
     },
 }
