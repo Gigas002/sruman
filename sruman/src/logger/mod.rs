@@ -24,17 +24,22 @@ mod tests;
 /// App logs are `sruman.<date>.log`, next to the `games/` and `exec/` run
 /// logs.
 pub const FILE_PREFIX: &str = "sruman";
+/// App logs' file extension.
 pub const FILE_SUFFIX: &str = "log";
 
 #[derive(Debug, thiserror::Error)]
+/// The logger couldn't start.
 pub enum LoggerError {
     #[error("failed to create the log directory: {0}")]
+    /// The log directory couldn't be created.
     CreateDir(#[source] io::Error),
 
     #[error(transparent)]
+    /// The daily file couldn't be opened.
     Appender(#[from] InitError),
 
     #[error(transparent)]
+    /// Another logger was set already.
     SetGlobal(#[from] tracing::subscriber::SetGlobalDefaultError),
 }
 
@@ -76,6 +81,7 @@ pub fn subscriber(
     Ok((subscriber, guard))
 }
 
+/// `tracing`'s filter for `level`.
 pub fn level_filter(level: LogLevel) -> LevelFilter {
     match level {
         LogLevel::Error => LevelFilter::ERROR,

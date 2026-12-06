@@ -31,6 +31,8 @@ struct Provided {
     kept: bool,
 }
 
+/// `provide-umu`: makes `runtime`'s installed build, or the runtime of Steam app `app_id`,
+/// umu's runtime folder, so umu runs it instead of downloading its own.
 pub fn provide(
     app: &mut App,
     runtime: Option<&RuntimeRef>,

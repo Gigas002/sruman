@@ -18,6 +18,9 @@ ureq = ["download", "dep:ureq"]
 # steam-runtime-system-info.
 diag = ["dep:serde_json"]
 
+[lints]
+workspace = true
+
 [dependencies]
 libgameprofiles.workspace = true
 flate2.workspace = true

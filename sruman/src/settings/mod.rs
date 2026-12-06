@@ -20,13 +20,17 @@ pub use command::{Command, UsageError};
 #[cfg(test)]
 mod tests;
 
+/// Daily app logs and run logs kept per game or profile, by default.
 pub const DEFAULT_LOG_KEEP: usize = 10;
+/// Installed builds kept per runtime by `clean`, by default.
 pub const DEFAULT_KEEP_VERSIONS: usize = 2;
+/// `stop`'s grace period between SIGTERM and SIGKILL, by default.
 pub const DEFAULT_STOP_TIMEOUT_SECS: u64 = 5;
 
 /// Values taken from the command line, already converted from `clap` types.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CliOptions {
+    /// The command.
     pub command: Command,
     /// `--json`, on the commands that have it.
     pub json: bool,
@@ -34,6 +38,7 @@ pub struct CliOptions {
     pub quiet: bool,
     /// `--config <file>`.
     pub config: Option<PathBuf>,
+    /// `--color`.
     pub color: Option<ColorChoice>,
     /// `-y`/`--yes`.
     pub yes: bool,
@@ -61,15 +66,21 @@ impl CliOptions {
 pub struct Environment<F> {
     /// Usually `std::env::var_os`.
     pub lookup: F,
+    /// The working directory.
     pub cwd: PathBuf,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+/// Everything a command needs to know, resolved from the command line, `config.toml` and
+/// the environment.
 pub struct Settings {
+    /// The command, with its paths resolved.
     pub command: Command,
+    /// Where things are.
     pub dirs: Dirs,
     /// The built-in catalog with `[[runtime]]` applied.
     pub catalog: Catalog,
+    /// The channel of each runtime.
     pub channels: Channels,
     /// Installed builds kept per runtime by `clean`.
     pub keep_versions: usize,
@@ -79,7 +90,9 @@ pub struct Settings {
     pub default_profile: Option<String>,
     /// SIGTERM → SIGKILL grace period for `stop`.
     pub stop_timeout: Duration,
+    /// How output looks.
     pub output: Output,
+    /// Where logs go and how many are kept.
     pub logging: Logging,
     /// Absolute directories from `PATH`, for wrappers.
     pub search_path: Vec<PathBuf>,
@@ -92,7 +105,9 @@ pub struct Settings {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+/// The directories sruman reads and writes.
 pub struct Dirs {
+    /// The home directory.
     pub home: PathBuf,
     /// The working directory, for run targets.
     pub cwd: PathBuf,
@@ -111,11 +126,14 @@ pub struct Dirs {
 /// The channel of each runtime.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Channels {
+    /// The channel of every runtime without its own.
     pub default: Channel,
+    /// The runtimes with their own channel.
     pub per_runtime: BTreeMap<String, Channel>,
 }
 
 impl Channels {
+    /// `runtime`'s channel.
     pub fn get(&self, runtime: &str) -> Channel {
         self.per_runtime
             .get(runtime)
@@ -125,47 +143,63 @@ impl Channels {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// How output looks.
 pub struct Output {
     /// `auto` is decided against the terminal when printing.
     pub color: ColorChoice,
+    /// `--json`.
     pub json: bool,
+    /// `-q`.
     pub quiet: bool,
     /// Answer every `[Y/n]` with its default.
     pub yes: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+/// The app log and the run logs.
 pub struct Logging {
     /// The daily app log's level.
     pub level: LogLevel,
     /// Mirror the log to stderr at this level (`-v` debug, `-vv` trace).
     pub stderr: Option<LogLevel>,
+    /// Where logs go.
     pub dir: PathBuf,
     /// Daily app logs, and run logs per game/profile, to keep.
     pub keep: usize,
 }
 
 #[derive(Debug, thiserror::Error)]
+/// Settings that couldn't be resolved.
 pub enum SettingsError {
     #[error(transparent)]
+    /// An invocation clap accepts but sruman doesn't (exit 2).
     Usage(#[from] UsageError),
 
     #[error(transparent)]
+    /// A base directory couldn't be found.
     Paths(#[from] PathsError),
 
     #[error(transparent)]
+    /// `config.toml` couldn't be loaded.
     Config(#[from] ConfigError),
 
     #[error("{}: {}", path.display(), join_errors(.errors))]
+    /// The `[[runtime]]` entries are invalid.
     Catalog {
+        /// The config file.
         path: PathBuf,
+        /// What's wrong with them.
         errors: Vec<CatalogError>,
     },
 
     #[error("{}: `{key}`: {message}", path.display())]
+    /// A key in the config file has an invalid value.
     Invalid {
+        /// The config file.
         path: PathBuf,
+        /// The key.
         key: &'static str,
+        /// What's wrong with it.
         message: String,
     },
 }
@@ -179,6 +213,8 @@ fn join_errors(errors: &[CatalogError]) -> String {
 }
 
 impl Settings {
+    /// Resolves the settings from the command line and the environment, reading
+    /// `config.toml`.
     pub fn resolve<F>(cli: CliOptions, env: Environment<F>) -> Result<Self, SettingsError>
     where
         F: Fn(&str) -> Option<OsString>,

@@ -1,0 +1,72 @@
+# Decisions
+
+Why sruman is the way it is. One entry per decision: dependencies above all
+(ARCHITECTURE.md §10.2), but also layouts, formats and trade-offs a newcomer would
+question. Newest last. When a decision is reversed, add a new entry and point the old one
+to it; don't delete history.
+
+Format:
+
+```markdown
+## <YYYY-MM-DD> <short title>
+
+**Decision**: <what>. **Why**: <the reason, the constraint>. **Alternatives**: <what else
+was considered, and why not>. **Cost**: <weight, binary size, lock-in>, if any.
+```
+
+---
+
+## 2026-12-05 The target architecture, from the rust template
+
+### Layers and crate rules
+
+**Decision** (the user, through the QA selector): sruman follows the rust template's
+layers (ARCHITECTURE.md §1.1): `libsruman` holds the domain and the use cases together
+(one frontend shares them, so a separate use-case crate would add nothing yet). The crate
+rules are [CRATES.md](CRATES.md), checked by the template's `scripts/check_crates.py`; the
+crates stay at the repository root and keep their names. **Why**: the frontends only read
+input and draw, so behaviour is the same everywhere and tested without a UI; the compiler
+enforces the boundaries. **Alternatives**: moving every crate into `crates/` (path churn
+for CI and packaging), a use-case crate in every repository (busywork for one frontend).
+**Cost**: the refactor in ARCHITECTURE.md §0.
+
+### Fakes at ports, no mock library
+
+**Decision**: what tests can't use for real (time, input, a terminal, a service) sits behind
+a port with a hand-written fake (ARCHITECTURE.md §7.7). **Why**: mocks pin how code works
+inside and break on every refactor; fakes are asserted on results.
+
+### Questions through the QA selector, up front
+
+**Decision** (the user): agents ask every open question before a job, in the question
+selector, each option with its pros and cons, the recommended one first (AGENTS.md rule
+9); a point enters the docs only once agreed there (rule 12). **Why**: the user decides
+what matters once, with the trade-offs in view, instead of finding a guess in the code.
+
+### Dependabot: one grouped pull request
+
+**Decision** (the user): dependabot groups every Cargo update, majors included, into one
+weekly pull request, and every GitHub Actions update into another. **Why**: one pull
+request a week to review, and the lockfile moves as a whole. **Alternatives**: majors in
+pull requests of their own (more pull requests). **Cost**: a major that breaks the build
+holds the whole group until it's fixed in that pull request.
+
+## 2026-12-06 The process tests keep the real clock
+
+**Decision**: the tests of `process::stop`, `diag::run_tool`, the fetch stall timeout and
+the supervisor run real processes and sockets on the real clock; their only time
+assertions are upper bounds 10 times or more above the timeout they check (300 ms against
+3 to 5 s). **Why**: what they test is that a real child or a real connection is stopped in
+time; a fake clock can't make a real process exit. Everything else that needs time, input
+or a service already has its port (ARCHITECTURE.md §7.7). **Alternatives**: a `Clock`
+port in the polling loops (the tests would still wait for real processes). **Cost**: a
+machine slowed tenfold could fail them.
+
+## 2026-12-06 The command line's definitions are exempt from `missing_docs`
+
+**Decision**: `sruman::cli` allows `missing_docs`; every other public item is documented.
+**Why**: clap prints a definition's doc comment in `--help`, so documenting the
+positional arguments and values that have no help text today would change what sruman
+prints; the refactor changes nothing a user sees. **Alternatives**: documenting them
+(changes `--help` and the help snapshots). **Cost**: a new argument without a doc comment
+isn't flagged; the help snapshots still show it.
