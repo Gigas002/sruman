@@ -270,6 +270,13 @@ fn check_on_the_examples() {
 
 /// The fake steamrt4 imported, a container profile with a prefix, and a
 /// game on it.
+/// `name`, unique to this test process. sruman finds running games by their tags, machine
+/// wide, so two copies of a test running the same game at once (`scripts/stress.sh`)
+/// would see, and stop, each other's.
+fn unique(name: &str) -> String {
+    format!("{name}-{}", std::process::id())
+}
+
 fn container_world(game: &str) -> (Sruman, PathBuf) {
     let s = Sruman::new();
     let runtime = s.fake_runtime();
@@ -367,13 +374,14 @@ fn json_schemas() {
 
 #[test]
 fn run_and_execute_in_container_mode() {
-    let (s, exe) = container_world("cli-container");
+    let game = unique("cli-container");
+    let (s, exe) = container_world(&game);
     let (_, err) = expect(&s.run(&["check"]), 0);
     assert!(!err.contains("error"), "{err}");
 
     // --wait: the game's output and exit code come back.
     let output = s
-        .command(&["run", "cli-container", "--wait", "--", "extra", "--x"])
+        .command(&["run", &game, "--wait", "--", "extra", "--x"])
         .env("GAME_EXIT", "5")
         .output()
         .unwrap();
@@ -395,12 +403,15 @@ fn run_and_execute_in_container_mode() {
         recorded.contains(&format!("PRESSURE_VESSEL_HOME={}", prefix_home.display())),
         "{recorded}"
     );
-    assert!(recorded.contains("SRUMAN_GAME=cli-container"), "{recorded}");
+    assert!(
+        recorded.contains(&format!("SRUMAN_GAME={game}")),
+        "{recorded}"
+    );
     assert!(recorded.contains("SRUMAN_PROFILE=box"), "{recorded}");
     assert!(prefix_home.join(".config").is_dir());
 
     // The run log: header, stamped output, footer; `logs` finds it.
-    let (log, _) = expect(&s.run(&["logs", "cli-container"]), 0);
+    let (log, _) = expect(&s.run(&["logs", &game]), 0);
     assert!(log.starts_with("=== sruman "), "{log}");
     assert!(log.contains("--- command ---"), "{log}");
     assert!(
@@ -408,19 +419,20 @@ fn run_and_execute_in_container_mode() {
         "{log}"
     );
     assert!(log.contains("[stderr] complaint"), "{log}");
+    // The duration is the real run's, so only its shape is checked.
+    let footer = log.trim_end().lines().last().unwrap_or_default();
     assert!(
-        log.trim_end()
-            .ends_with("=== exit: code 5 — duration 00:00:00 ==="),
+        footer.starts_with("=== exit: code 5 — duration ") && footer.ends_with(" ==="),
         "{log}"
     );
-    let (path, _) = expect(&s.run(&["logs", "cli-container", "--path"]), 0);
+    let (path, _) = expect(&s.run(&["logs", &game, "--path"]), 0);
     assert!(
         path.trim()
-            .starts_with(s.logs().join("games/cli-container").to_str().unwrap())
+            .starts_with(s.logs().join("games").join(&game).to_str().unwrap())
     );
 
     // `show` previews the same command.
-    let (show, _) = expect(&s.run(&["show", "cli-container"]), 0);
+    let (show, _) = expect(&s.run(&["show", &game]), 0);
     assert!(show.contains("Runtime     : steamrt4 4.0.1"), "{show}");
     assert!(show.contains("Running     : No"), "{show}");
 
@@ -443,20 +455,28 @@ fn run_and_execute_in_container_mode() {
 
 #[test]
 fn detached_runs_status_and_stop() {
-    let (s, _) = container_world("cli-detached");
+    let game = unique("cli-detached");
+    let (s, _) = container_world(&game);
     let start = |sleep: &str| {
-        s.command(&["run", "cli-detached"])
+        s.command(&["run", &game])
             .env("GAME_SLEEP", sleep)
             .output()
             .unwrap()
     };
     let (out, _) = expect(&start("30"), 0);
-    assert!(out.starts_with("started `cli-detached` (pid "), "{out}");
+    assert!(out.starts_with(&format!("started `{game}` (pid ")), "{out}");
     let log = PathBuf::from(out.lines().nth(1).unwrap().trim_start_matches("log: "));
     assert!(log.is_file(), "{out}");
 
     let (status, _) = expect(&s.run(&["status"]), 0);
-    assert!(status.starts_with("cli-detached  pid "), "{status}");
+    // Other tests' games may be running too: `status` lists the whole machine's, its
+    // name column as wide as the longest.
+    assert!(
+        status
+            .lines()
+            .any(|l| l.split_whitespace().take(2).eq([game.as_str(), "pid"])),
+        "{status}"
+    );
     let (list, _) = expect(&s.run(&["list"]), 0);
     assert!(list.contains("running"), "{list}");
     // One instance per game.
@@ -466,15 +486,15 @@ fn detached_runs_status_and_stop() {
     let (_, err) = expect(&s.run(&["-y", "remove", "--force", "steamrt4"]), 4);
     assert!(err.contains("in use"), "{err}");
 
-    let (out, _) = expect(&s.run(&["stop", "cli-detached"]), 0);
-    assert_eq!(out, "stopped cli-detached\n");
+    let (out, _) = expect(&s.run(&["stop", &game]), 0);
+    assert_eq!(out, format!("stopped {game}\n"));
     // The supervisor outlives the game and writes the footer.
     assert!(
         wait_for(|| fs::read_to_string(&log).is_ok_and(|t| t.contains("=== exit: signal 15"))),
         "{}",
         fs::read_to_string(&log).unwrap_or_default()
     );
-    expect(&s.run(&["stop", "cli-detached"]), 3);
+    expect(&s.run(&["stop", &game]), 3);
 
     // A detached run that finishes on its own.
     let (out, _) = expect(&start("0"), 0);
