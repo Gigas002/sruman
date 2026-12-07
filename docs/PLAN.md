@@ -497,7 +497,7 @@ auto_install = false          # missing runtime at launch: false → [Y/n] promp
 | Crate       | Feature    | Default | Pulls in                                   | Gives                                    |
 | ----------- | ---------- | ------- | ------------------------------------------ | ---------------------------------------- |
 | `libsruman` | `download` | yes     | xz decoder, `tar`                          | `Fetch` trait, sync index, install, upgrade |
-| `libsruman` | `ureq`     | yes     | `ureq` (rustls on ring, webpki roots); implies `download` | `UreqFetch`, the default `Fetch` (gaki enables only `download` and brings its own client) |
+| `libsruman` | `ureq`     | yes     | `ureq` (rustls on aws-lc-rs, webpki roots); implies `download` | `UreqFetch`, the default `Fetch` (gaki enables only `download` and brings its own client) |
 | `libsruman` | `diag`     | no      | `serde_json` (system-info's report)       | doctor checks                            |
 | `sruman`    | `download` | yes     | `libsruman/download`                       | `sync`, `install`, `upgrade`, `outdated`, `builds`, `clean`; D12's install at launch |
 | `sruman`    | `json`     | yes     | `serde_json`                               | `--json`                                 |
@@ -714,7 +714,7 @@ Rules:
       Fixture-based tests, no network.
       _Done 2026-11-13:_ `Fetch` (`head`, `get_from(url, offset)` with
       `Range`, provided `get`/`get_text` with a size cap) and `UreqFetch`
-      (ureq 3 on rustls/ring with webpki roots, no gzip, User-Agent
+      (ureq 3 on rustls with webpki roots, no gzip, User-Agent
       `sruman/<ver>`, stall timeouts instead of an overall one). Servers that
       ignore `Range` restart from 0 (`Body::start`); a 416 on a complete
       cached file is an empty body; a cut connection is an error. The

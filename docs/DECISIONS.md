@@ -78,3 +78,16 @@ the last release, to 0.2.0. No tag and no release: that waits for the owner.
 **Why**: the unreleased changes break libsruman's API for code that matches or builds its
 types: `KeptBecause` has a new variant (`Steam`) and `CleanPolicy` a new field. Before 1.0,
 a breaking change bumps the minor version.
+
+## 2026-12-07 Keep rustls on aws-lc-rs (ureq 3.6's default)
+
+**Decision**: keep `ureq`'s default `rustls` crypto provider (`aws-lc-rs`) instead of
+wiring `ring` manually. **Why**: `ureq 3.6` switched its `rustls` feature from `ring` to
+`aws-lc-rs` and removed the `_ring` feature; `aws-lc-rs` is actively maintained and is the
+ecosystem default for `rustls`, whereas `ring`'s last release (`0.17.14`, March 2025) is
+over a year old (AGENTS.md rule 7). `ring` still compiles C/assembly and is not compiled
+or linked in this workspace (its lockfile entry is only an inactive weak optional
+dependency of `rustls-webpki`). **Alternatives**: depend on `ureq` with
+`rustls-no-provider`, add `rustls` directly with `ring`, and install the provider manually
+(extra wiring, aging crypto crate, and dual-provider risk for downstream `libsruman`
+users). **Cost**: `aws-lc-sys` needs `cmake` and a C compiler at build time.

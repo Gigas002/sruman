@@ -9,7 +9,7 @@ allow = [
     # webpki-roots: the bundled Mozilla root certificates
     "CDLA-Permissive-2.0",
     "GPL-3.0-or-later",
-    # ring, rustls-webpki
+    # aws-lc-rs, rustls-webpki, untrusted
     "ISC",
     "MIT",
     "Unicode-3.0",
