@@ -12,13 +12,14 @@
 
 use std::{
     collections::BTreeMap,
-    fs,
+    fs, io,
+    os::unix::fs::MetadataExt,
     path::{Path, PathBuf},
     thread,
     time::{Duration, Instant},
 };
 
-use rustix::process::{Pid, Signal, kill_process, kill_process_group};
+use rustix::process::{Pid, Signal, geteuid, kill_process, kill_process_group};
 
 use crate::launch::{TAG_GAME, TAG_PREFIX, TAG_PROFILE, TAG_SESSION};
 
@@ -85,22 +86,134 @@ fn parse_environ(data: &[u8]) -> BTreeMap<String, String> {
         .collect()
 }
 
+/// `PF_KTHREAD` from Linux `<linux/sched.h>`: kernel threads have no
+/// userspace memory map, so `cmdline` and `environ` are permanently empty.
+const PF_KTHREAD: u64 = 0x0020_0000;
+
+/// Upper bound on waiting for a process caught mid-`execve` to finish
+/// publishing `/proc/<pid>/environ`.
+const EXEC_SETTLE_TIMEOUT: Duration = Duration::from_millis(100);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct ProcStat {
+    state: char,
+    ppid: i32,
+    pgid: i32,
+    flags: u64,
+    start: u64,
+}
+
+impl ProcStat {
+    fn is_zombie(self) -> bool {
+        matches!(self.state, 'Z' | 'X')
+    }
+
+    fn is_kthread(self) -> bool {
+        self.flags & PF_KTHREAD != 0
+    }
+}
+
 /// Parses `/proc/<pid>/stat`: fields after the `(comm)`, which may itself
 /// contain spaces and parentheses.
-fn parse_stat(text: &str) -> Option<(i32, i32, u64)> {
+fn parse_stat(text: &str) -> Option<ProcStat> {
     let rest = &text[text.rfind(')')? + 1..];
     let fields: Vec<&str> = rest.split_whitespace().collect();
     // state ppid pgrp session tty tpgid flags minflt cminflt majflt cmajflt
     // utime stime cutime cstime priority nice threads itrealvalue starttime
+    let state = fields.first()?.chars().next()?;
     let ppid = fields.get(1)?.parse().ok()?;
     let pgid = fields.get(2)?.parse().ok()?;
+    let flags = fields.get(6)?.parse().ok()?;
     let start = fields.get(19)?.parse().ok()?;
-    Some((ppid, pgid, start))
+    Some(ProcStat {
+        state,
+        ppid,
+        pgid,
+        flags,
+        start,
+    })
+}
+
+fn owned_by_us(dir: &Path) -> bool {
+    fs::metadata(dir).is_ok_and(|meta| meta.uid() == geteuid().as_raw())
+}
+
+/// Reads a `/proc` virtual file (whose `st_size` is reported as 0) with a
+/// buffer large enough to avoid dozens of tiny `read` syscalls.
+fn read_proc_file(path: &Path) -> io::Result<Vec<u8>> {
+    use std::io::Read;
+
+    let mut file = fs::File::open(path)?;
+    let mut buf = Vec::with_capacity(16 * 1024);
+    file.read_to_end(&mut buf)?;
+    Ok(buf)
+}
+
+/// Every complete Linux `/proc/<pid>/environ` is non-empty and ends with a
+/// NUL byte. A read cut short by `execve` unmapping the old stack stops
+/// mid-entry without the trailing NUL.
+fn is_complete_environ(bytes: &[u8]) -> bool {
+    bytes.last() == Some(&0)
+}
+
+/// Reads `/proc/<pid>/environ`, waiting briefly if one of our own live
+/// user-space processes is caught mid-`execve`.
+///
+/// Between `begin_new_exec` and `create_elf_tables`, Linux briefly marks the
+/// new `mm` non-dumpable (`EACCES`) and leaves `arg_start..arg_end` and
+/// `env_start..env_end` at 0 (empty `cmdline` and `environ`); a read started
+/// just before `execve` can also return a truncated prefix without the
+/// trailing NUL. Once `create_elf_tables` runs, both become readable together.
+fn read_environ(dir: &Path) -> Option<Vec<u8>> {
+    let env_path = dir.join("environ");
+    match read_proc_file(&env_path) {
+        Ok(bytes) if is_complete_environ(&bytes) => return Some(bytes),
+        Err(err) if err.kind() != io::ErrorKind::PermissionDenied => return None,
+        Ok(_) | Err(_) => {}
+    }
+    if !owned_by_us(dir) {
+        return None;
+    }
+    let stat_path = dir.join("stat");
+    let cmd_path = dir.join("cmdline");
+    let deadline = Instant::now() + EXEC_SETTLE_TIMEOUT;
+    let mut yields = 0u8;
+    loop {
+        let stat = parse_stat(&fs::read_to_string(&stat_path).ok()?)?;
+        if stat.is_zombie() || stat.is_kthread() {
+            return None;
+        }
+        let cmd_empty_before = fs::read(&cmd_path).ok()?.is_empty();
+        match read_proc_file(&env_path) {
+            Ok(bytes) if is_complete_environ(&bytes) => return Some(bytes),
+            Err(err) if err.kind() != io::ErrorKind::PermissionDenied => return None,
+            res => {
+                // `cmdline` non-empty both before and after reading `environ`
+                // means the process is not mid-`execve` (permanently
+                // non-dumpable such as `ssh-agent`, or genuinely empty env).
+                if !cmd_empty_before && !fs::read(&cmd_path).ok()?.is_empty() {
+                    return res.ok();
+                }
+            }
+        }
+        if Instant::now() >= deadline {
+            return read_proc_file(&env_path).ok();
+        }
+        if yields < 8 {
+            yields += 1;
+            thread::yield_now();
+        } else {
+            thread::sleep(Duration::from_millis(1));
+        }
+    }
 }
 
 fn read_process(dir: &Path, pid: i32) -> Option<(ProcessInfo, BTreeMap<String, String>)> {
-    let env = parse_environ(&fs::read(dir.join("environ")).ok()?);
-    let (ppid, pgid, start) = parse_stat(&fs::read_to_string(dir.join("stat")).ok()?)?;
+    let env = parse_environ(&read_environ(dir)?);
+    let stat = parse_stat(&fs::read_to_string(dir.join("stat")).ok()?)?;
+    if stat.is_zombie() {
+        return None;
+    }
     let cmdline = fs::read(dir.join("cmdline"))
         .unwrap_or_default()
         .split(|b| *b == 0)
@@ -110,9 +223,9 @@ fn read_process(dir: &Path, pid: i32) -> Option<(ProcessInfo, BTreeMap<String, S
     Some((
         ProcessInfo {
             pid,
-            ppid,
-            pgid,
-            start,
+            ppid: stat.ppid,
+            pgid: stat.pgid,
+            start: stat.start,
             cmdline,
         },
         env,
@@ -283,11 +396,8 @@ fn alive_in(proc_root: &Path, session: &Session) -> Vec<ProcessInfo> {
 fn is_zombie(proc_root: &Path, pid: i32) -> bool {
     fs::read_to_string(proc_root.join(pid.to_string()).join("stat"))
         .ok()
-        .and_then(|text| {
-            text.rfind(')')
-                .map(|i| text[i + 1..].trim_start().starts_with('Z'))
-        })
-        .unwrap_or(false)
+        .and_then(|text| parse_stat(&text))
+        .is_some_and(ProcStat::is_zombie)
 }
 
 /// Stops `session`: `SIGTERM` to its group and tagged processes, up to

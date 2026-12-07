@@ -39,7 +39,16 @@ fn fake_process(
 #[test]
 fn stat_with_awkward_comm() {
     let line = "42 (a) b (c)) S 7 42 42 0 -1 0 0 0 0 0 0 0 0 0 20 0 1 0 12345 0 0";
-    assert_eq!(parse_stat(line), Some((7, 42, 12345)));
+    assert_eq!(
+        parse_stat(line),
+        Some(ProcStat {
+            state: 'S',
+            ppid: 7,
+            pgid: 42,
+            flags: 0,
+            start: 12345,
+        })
+    );
     assert_eq!(parse_stat("garbage"), None);
     let env = parse_environ(b"A=1\0B=x=y\0broken\0\0");
     assert_eq!(env.len(), 2);
@@ -105,6 +114,50 @@ fn sessions_are_grouped_by_tag() {
     assert_eq!(exec.prefix, None);
 
     assert!(list_in(Path::new("/nonexistent")).is_empty());
+}
+
+#[test]
+fn special_proc_entries_are_skipped_cleanly() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+
+    // Zombie: state Z, even if environ were still present.
+    let zombie = root.join("501");
+    fs::create_dir_all(&zombie).unwrap();
+    fs::write(zombie.join("environ"), format!("{TAG_GAME}=ghost\0")).unwrap();
+    fs::write(
+        zombie.join("stat"),
+        "501 (ghost) Z 1 501 501 0 -1 0 0 0 0 0 0 0 0 0 20 0 1 0 100 0 0",
+    )
+    .unwrap();
+    fs::write(zombie.join("cmdline"), "").unwrap();
+
+    // Kernel thread: PF_KTHREAD with empty environ and empty cmdline.
+    let kthread = root.join("502");
+    fs::create_dir_all(&kthread).unwrap();
+    fs::write(kthread.join("environ"), "").unwrap();
+    fs::write(
+        kthread.join("stat"),
+        format!("502 (kworker) I 2 0 0 0 -1 {PF_KTHREAD} 0 0 0 0 0 0 0 0 20 0 1 0 100 0 0"),
+    )
+    .unwrap();
+    fs::write(kthread.join("cmdline"), "").unwrap();
+
+    // Empty environment (`env -i`) with non-empty cmdline.
+    fake_process(root, 503, 1, 503, 100, &[], "bare");
+
+    // Non-dumpable process (`PR_SET_DUMPABLE=0`, e.g. `ssh-agent`): EACCES on
+    // environ with non-empty cmdline.
+    fake_process(root, 504, 1, 504, 100, &[("A", "1")], "ssh-agent");
+    let non_dumpable_env = root.join("504/environ");
+    fs::set_permissions(&non_dumpable_env, fs::Permissions::from_mode(0o000)).unwrap();
+
+    assert!(list_in(root).is_empty());
+
+    // Restore permissions so TempDir cleanup always succeeds.
+    let _ = fs::set_permissions(&non_dumpable_env, fs::Permissions::from_mode(0o600));
 }
 
 fn unique(name: &str) -> String {
@@ -196,4 +249,59 @@ fn stop_reaches_tagged_processes_outside_the_group() {
         assert!(Instant::now() < deadline, "a straggler survived");
         thread::sleep(Duration::from_millis(20));
     }
+}
+
+/// Kills and reaps a test child even if an assertion panics.
+struct ChildGuard(Child);
+
+impl Drop for ChildGuard {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+#[test]
+fn read_process_does_not_lose_a_tag_across_exec() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let _spawn = crate::test_lock::spawns();
+    let tmp = tempfile::tempdir().unwrap();
+    let script = tmp.path().join("reexec.sh");
+    let ready = tmp.path().join("ready");
+    fs::write(
+        &script,
+        "#!/bin/sh\nif [ \"$1\" -gt 0 ]; then\n  exec \"$0\" \"$(( $1 - 1 ))\" \"$2\"\nfi\n: > \"$2\"\nexec sleep 30\n",
+    )
+    .unwrap();
+    fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).unwrap();
+
+    let tag = unique("exec-race");
+    let mut command = Command::new(&script);
+    command
+        .args(["30", ready.to_str().unwrap()])
+        .env(TAG_GAME, &tag)
+        .env(TAG_PROFILE, "test");
+    let guard = ChildGuard(command.spawn().unwrap());
+    let pid = guard.0.id() as i32;
+    let proc_dir = Path::new("/proc").join(pid.to_string());
+
+    let deadline = Instant::now() + Duration::from_secs(10);
+    let mut reads = 0usize;
+    while !ready.exists() {
+        assert!(Instant::now() < deadline, "reexec script never finished");
+        let got = read_process(&proc_dir, pid);
+        let seen = got
+            .as_ref()
+            .and_then(|(_, env)| env.get(TAG_GAME))
+            .map(String::as_str);
+        assert_eq!(
+            seen,
+            Some(tag.as_str()),
+            "lost {TAG_GAME} on read #{reads} while pid {pid} was mid-exec (got={:?})",
+            got.as_ref().map(|(info, env)| (info.pid, env.len()))
+        );
+        reads += 1;
+    }
+    assert!(reads > 0);
 }

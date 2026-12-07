@@ -23,6 +23,12 @@ All notable changes to this project will be documented in this file.
   library listed twice under two names once.
 - The `steamrt3c` runtime, the one Steam's 64-bit client runs in.
 
+### Fixed
+
+- `process::list` (and therefore `status`, `list`, `stop` and duplicate-launch
+  checks) no longer misses a running game caught mid-`execve` when
+  `/proc/<pid>/environ` is transiently empty, truncated or `EACCES`.
+
 ### Changed
 
 - Release binaries are stripped of debug symbols (smaller).
