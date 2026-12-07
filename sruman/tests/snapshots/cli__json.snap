@@ -146,7 +146,7 @@ $ sruman profiles show box --json
         "profile": "box"
       }
     },
-    "sruman": "0.1.0"
+    "sruman": "0.2.0"
   },
   "runtime": "steamrt4",
   "shared_with": [],

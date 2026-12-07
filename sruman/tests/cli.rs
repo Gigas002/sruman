@@ -455,8 +455,26 @@ fn run_and_execute_in_container_mode() {
 
 #[test]
 fn detached_runs_status_and_stop() {
+    struct StopGuard<'a> {
+        sruman: &'a Sruman,
+        game: &'a str,
+        armed: bool,
+    }
+    impl Drop for StopGuard<'_> {
+        fn drop(&mut self) {
+            if self.armed {
+                let _ = self.sruman.run(&["stop", self.game]);
+            }
+        }
+    }
+
     let game = unique("cli-detached");
     let (s, _) = container_world(&game);
+    let mut guard = StopGuard {
+        sruman: &s,
+        game: &game,
+        armed: false,
+    };
     let start = |sleep: &str| {
         s.command(&["run", &game])
             .env("GAME_SLEEP", sleep)
@@ -464,6 +482,7 @@ fn detached_runs_status_and_stop() {
             .unwrap()
     };
     let (out, _) = expect(&start("30"), 0);
+    guard.armed = true;
     assert!(out.starts_with(&format!("started `{game}` (pid ")), "{out}");
     let log = PathBuf::from(out.lines().nth(1).unwrap().trim_start_matches("log: "));
     assert!(log.is_file(), "{out}");
@@ -487,6 +506,7 @@ fn detached_runs_status_and_stop() {
     assert!(err.contains("in use"), "{err}");
 
     let (out, _) = expect(&s.run(&["stop", &game]), 0);
+    guard.armed = false;
     assert_eq!(out, format!("stopped {game}\n"));
     // The supervisor outlives the game and writes the footer.
     assert!(
