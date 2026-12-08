@@ -12,7 +12,7 @@ license = "GPL-3.0-or-later"
 description = "Steam Linux Runtime manager: install and update runtimes, run native games in them through profiles and prefixes"
 keywords = ["steam", "runtime", "linux", "games", "pressure-vessel"]
 repository = "https://github.com/Gigas002/sruman"
-version = "0.2.0"
+version = "0.2.1"
 
 [workspace.dependencies]
 # CLI parsing (sruman): derive subcommands + counted flags
@@ -20,7 +20,7 @@ clap = { version = "4", features = ["derive"] }
 # xz: pure Rust, with a multithreaded block decoder (Valve's archives are
 # multi-block: ~1.1 s vs ~9 s single-threaded for sniper); no C build.
 lzma-rust2 = { version = "0.26", default-features = false, features = ["std", "xz", "optimization"] }
-libsruman = { path = "libsruman", version = "0.2.0", default-features = false }
+libsruman = { path = "libsruman", version = "0.2.1", default-features = false }
 # Profiles (`profiles/*.toml`): the format sruman, lootrs and gaki share.
 libgameprofiles = "0.1"
 # gzip for runtime file lists (mtree.txt.gz); pure-Rust miniz_oxide backend
