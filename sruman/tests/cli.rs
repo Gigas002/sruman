@@ -317,6 +317,8 @@ fn stable(value: &mut serde_json::Value, root: &str) {
             for (key, v) in map.iter_mut() {
                 if ["installed_at", "in_use", "running"].contains(&key.as_str()) {
                     *v = Value::String("<live>".into());
+                } else if key == "sruman" && v.as_str() == Some(env!("CARGO_PKG_VERSION")) {
+                    *v = Value::String("<version>".into());
                 } else {
                     stable(v, root);
                 }
