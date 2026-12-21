@@ -11,6 +11,12 @@ All notable changes to this project will be documented in this file.
   depend on `sruman-core` instead.
 - Tags no longer publish to crates.io for now: a release is on GitHub only.
 
+### Fixed
+
+- Listing sessions no longer drops or misreads a process caught mid-`execve` as
+  often: its environment counts only once two reads agree, with the same command
+  line around them.
+
 ## [0.2.0] - 2026-12-08
 
 ### Added
