@@ -4,7 +4,7 @@
 //! `repo.steampowered.com`, so [`Fetch`] is small: [`Fetch::head`] for
 //! sizes, [`Fetch::get_from`] for streaming (with `Range` to resume a
 //! download), and [`Fetch::get`] for small text files with a size cap.
-//! [`UreqFetch`] is the default implementation; gaki can implement the trait
+//! [`ReqwestFetch`] is the default implementation; gaki can implement the trait
 //! on its own `reqwest` client (proxy and all) and use only the `download`
 //! feature.
 //!
@@ -18,10 +18,10 @@
 
 use std::io::{self, Read};
 
-#[cfg(feature = "ureq")]
-mod ureq_fetch;
-#[cfg(feature = "ureq")]
-pub use ureq_fetch::UreqFetch;
+#[cfg(feature = "reqwest")]
+mod reqwest_fetch;
+#[cfg(feature = "reqwest")]
+pub use reqwest_fetch::ReqwestFetch;
 
 #[cfg(test)]
 mod tests;

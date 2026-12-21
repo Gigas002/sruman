@@ -51,9 +51,10 @@ tracing-subscriber = { version = "0.3", default-features = false, features = [
     "registry",
     "std",
 ] }
-# HTTP for the default `Fetch`; rustls on aws-lc-rs (ureq 3.6's default),
-# bundled webpki roots, no gzip (archives are fetched byte-exact, with Range).
-ureq = { version = "3", default-features = false, features = ["rustls"] }
+# HTTP for the default `Fetch`: the blocking client, rustls on aws-lc-rs with the
+# system's certificates, HTTP/1.1 only, no gzip (archives are fetched byte-exact,
+# with Range).
+reqwest = { version = "0.13", default-features = false, features = ["blocking", "rustls"] }
 
 [profile.release]
 strip = true

@@ -42,7 +42,7 @@ insta.workspace = true
 [features]
 default = ["download", "json", "diag"]
 # `sync`, `install`, `upgrade`, `outdated`, `search`, `builds`, `clean`.
-download = ["sruman-core/download", "sruman-core/ureq"]
+download = ["sruman-core/download", "sruman-core/reqwest"]
 # `--json` output.
 json = ["dep:serde_json"]
 # `doctor`.

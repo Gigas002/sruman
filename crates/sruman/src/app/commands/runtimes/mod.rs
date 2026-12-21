@@ -20,7 +20,7 @@ use crate::app::{App, AppError};
 
 #[cfg(feature = "download")]
 use sruman_core::{
-    fetch::{Fetch, UreqFetch},
+    fetch::{Fetch, ReqwestFetch},
     install::{SkipReason, Transaction, TxOptions, Upgrade, UpgradeOptions},
     progress::CancelFlag,
     sync::{self, RefreshOptions, RefreshOutcome},
@@ -31,7 +31,7 @@ use sruman_core::{
 /// `sync [--force]`.
 #[cfg(feature = "download")]
 pub fn sync(app: &mut App, force: bool) -> Result<u8, AppError> {
-    refresh(app, &UreqFetch::new(), force)?;
+    refresh(app, &ReqwestFetch::new(), force)?;
     Ok(0)
 }
 
@@ -95,7 +95,7 @@ pub fn install(
     needed: bool,
     download_only: bool,
 ) -> Result<u8, AppError> {
-    let fetch = UreqFetch::new();
+    let fetch = ReqwestFetch::new();
     install_with(app, &fetch, targets, needed, download_only, true)
 }
 
@@ -148,7 +148,7 @@ pub fn upgrade(
     allow_downgrade: bool,
     download_only: bool,
 ) -> Result<u8, AppError> {
-    let fetch = UreqFetch::new();
+    let fetch = ReqwestFetch::new();
     // A runtime that failed to refresh still upgrades from its old index;
     // the failure shows in the exit code.
     let mut sync_failed = false;
@@ -313,7 +313,7 @@ struct Outdated {
 #[cfg(feature = "download")]
 pub fn outdated(app: &mut App, targets: &[String]) -> Result<u8, AppError> {
     let store = app.store();
-    let tx = upgrade_tx(app, &UreqFetch::new(), &store, targets, false, false)?;
+    let tx = upgrade_tx(app, &ReqwestFetch::new(), &store, targets, false, false)?;
     let mut rows: Vec<Outdated> = tx
         .switches
         .iter()
@@ -915,7 +915,7 @@ pub fn builds(app: &mut App, runtime: &str) -> Result<u8, AppError> {
         .and_then(|i| i.channels.values().max().cloned())
         .or_else(|| store.current(runtime))
         .and_then(|b| b.parts().first().copied());
-    let ids = sync::list_builds(&UreqFetch::new(), &def, major)?;
+    let ids = sync::list_builds(&ReqwestFetch::new(), &def, major)?;
     let installed = store.installed_of(runtime)?;
     let rows: Vec<BuildRow> = ids
         .into_iter()

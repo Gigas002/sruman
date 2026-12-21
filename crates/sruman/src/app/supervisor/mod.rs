@@ -255,7 +255,7 @@ pub fn install_missing(app: &mut App, missing: &[RuntimeRef], who: &str) -> Resu
                     .out
                     .confirm(&format!("{names}: not installed. Install it now?"), true)?);
         if install {
-            let fetch = sruman_core::fetch::UreqFetch::new();
+            let fetch = sruman_core::fetch::ReqwestFetch::new();
             super::commands::runtimes::install_with(app, &fetch, missing, true, false, false)?;
             return Ok(());
         }

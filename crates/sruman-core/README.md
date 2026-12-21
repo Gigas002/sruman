@@ -6,15 +6,15 @@ a command line, starts logging or reads a config file; callers pass resolved val
 Its API is shaped for lootrs and gaki as well ([docs/PLAN.md](../../docs/PLAN.md),
 "Library API sketch").
 
-May depend on: no other crate of this workspace; restricted libraries: `serde_json`,
-`toml`, `ureq` ([crates/README.md](../README.md)).
+May depend on: no other crate of this workspace; restricted libraries: `reqwest`,
+`serde_json`, `toml` ([crates/README.md](../README.md)).
 
 | Module | What |
 | ------ | ---- |
 | `catalog` | The runtimes sruman can install: the built-in table and `[[runtime]]` overrides |
 | `version` | Build ids, runtime references, channels |
 | `sync` | The local sync index of Valve's server (feature `download`) |
-| `fetch` | HTTP behind the `Fetch` trait, `ureq` by default (feature `download`) |
+| `fetch` | HTTP behind the `Fetch` trait, `reqwest` by default (feature `download`) |
 | `install` | Install transactions: resolve, download, extract, commit (feature `download`) |
 | `store` | The installed builds, their locks and their removal |
 | `manifest`, `mtree` | A build's package list; its file list and verification |
