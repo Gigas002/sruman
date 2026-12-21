@@ -5,7 +5,7 @@ the command line, resolves the settings, logs, prints, and supervises the games 
 Its modules are a library target only so its integration tests can reach them.
 
 May depend on: `libsruman`; restricted libraries: `clap`, `serde_json`, `toml`,
-`tracing-subscriber` ([docs/CRATES.md](../docs/CRATES.md)).
+`tracing-subscriber` ([docs/CRATES.md](../../docs/CRATES.md)).
 
 | Module | What |
 | ------ | ---- |

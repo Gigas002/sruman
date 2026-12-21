@@ -229,7 +229,7 @@ fn parse_matrix_exit_codes() {
 #[test]
 fn check_on_the_examples() {
     let s = Sruman::new();
-    let examples = Path::new(env!("CARGO_MANIFEST_DIR")).join("../examples");
+    let examples = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
     fs::create_dir_all(s.config().join("profiles")).unwrap();
     for entry in fs::read_dir(examples.join("profiles")).unwrap() {
         let entry = entry.unwrap();

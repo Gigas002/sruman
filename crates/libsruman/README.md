@@ -3,11 +3,11 @@
 Steam Linux Runtime management: the runtime catalog and store, syncing and installing
 builds, profiles and prefixes, and the commands that launch games in them. It never parses
 a command line, starts logging or reads a config file; callers pass resolved values in.
-Its API is shaped for lootrs and gaki as well ([docs/PLAN.md](../docs/PLAN.md),
+Its API is shaped for lootrs and gaki as well ([docs/PLAN.md](../../docs/PLAN.md),
 "Library API sketch").
 
 May depend on: no other crate of this workspace; restricted libraries: `serde_json`,
-`toml`, `ureq` ([docs/CRATES.md](../docs/CRATES.md)).
+`toml`, `ureq` ([docs/CRATES.md](../../docs/CRATES.md)).
 
 | Module | What |
 | ------ | ---- |

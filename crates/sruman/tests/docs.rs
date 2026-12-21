@@ -12,7 +12,12 @@ use sruman::config::FileConfig;
 use {clap::CommandFactory, sruman::cli::Cli, std::collections::BTreeSet};
 
 fn repo(path: &str) -> String {
-    fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(path)).unwrap()
+    fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .join(path),
+    )
+    .unwrap()
 }
 
 /// `sync`, `profiles list`, … as clap knows them (help excluded).

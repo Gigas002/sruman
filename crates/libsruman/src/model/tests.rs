@@ -485,7 +485,7 @@ fn prefix_may_not_swallow_the_home() {
 /// commented-out keys load too.
 #[test]
 fn the_example_games_show_every_key() {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../examples/games.toml");
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/games.toml");
     let text = std::fs::read_to_string(&path).unwrap();
     let enabled: String = text
         .lines()

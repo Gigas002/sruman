@@ -4,9 +4,9 @@ use std::{fs, path::Path};
 
 /// Every non-test `.rs` file of both crates.
 fn sources() -> Vec<(String, String)> {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let crates = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
     let mut out = Vec::new();
-    let mut dirs = vec![root.join("libsruman/src"), root.join("sruman/src")];
+    let mut dirs = vec![crates.join("libsruman/src"), crates.join("sruman/src")];
     while let Some(dir) = dirs.pop() {
         for entry in fs::read_dir(&dir).unwrap() {
             let path = entry.unwrap().path();
