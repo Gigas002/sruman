@@ -1,13 +1,13 @@
 //! Against Valve's real server; ignored by default (network, ~190 MB).
 //! See docs/RUNTIMES.md, "Testing against the real server".
 
-#![cfg(feature = "ureq")]
+#![cfg(feature = "reqwest")]
 
 use std::path::PathBuf;
 
 use sruman_core::{
     catalog::{Arch, Catalog},
-    fetch::UreqFetch,
+    fetch::ReqwestFetch,
     install::{Transaction, TxOptions},
     mtree::Depth,
     progress::{CancelFlag, NoProgress},
@@ -23,7 +23,7 @@ fn real_server_refresh_install_verify() {
     let tmp = tempfile::tempdir().unwrap();
     let root =
         std::env::var_os("SRUMAN_REAL_DIR").map_or_else(|| tmp.path().to_path_buf(), PathBuf::from);
-    let fetch = UreqFetch::new();
+    let fetch = ReqwestFetch::new();
     let catalog = Catalog::builtin();
     let sync_dir = SyncDir::new(root.join("sync"));
 

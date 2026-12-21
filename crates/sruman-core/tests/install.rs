@@ -1,7 +1,7 @@
-//! End to end over real HTTP: `UreqFetch` against a local fake of Valve's
+//! End to end over real HTTP: `ReqwestFetch` against a local fake of Valve's
 //! image server, through refresh, install, upgrade and the failure cases.
 
-#![cfg(feature = "ureq")]
+#![cfg(feature = "reqwest")]
 
 mod support {
     pub mod http;
@@ -12,7 +12,7 @@ use std::{fs, path::PathBuf};
 
 use sruman_core::{
     catalog::{Arch, Catalog, RuntimeOverride},
-    fetch::{USER_AGENT, UreqFetch},
+    fetch::{ReqwestFetch, USER_AGENT},
     install::{InstallError, Transaction, TxOptions, Upgrade, UpgradeOptions},
     progress::{CancelFlag, NoProgress},
     store::Store,
@@ -43,7 +43,7 @@ fn id(text: &str) -> BuildId {
 
 struct World {
     server: Server,
-    fetch: UreqFetch,
+    fetch: ReqwestFetch,
     catalog: Catalog,
     sync: SyncDir,
     store: Store,
@@ -70,7 +70,7 @@ impl World {
         let catalog = Catalog::builtin().with_overrides(&overrides).unwrap();
         let tmp = tempfile::tempdir().unwrap();
         let world = Self {
-            fetch: UreqFetch::new(),
+            fetch: ReqwestFetch::new(),
             catalog,
             sync: SyncDir::new(tmp.path().join("cache/sync")),
             store: Store::open(tmp.path().join("data/runtimes")),

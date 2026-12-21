@@ -30,7 +30,7 @@ flowchart TD
 <!-- crates:begin -->
 | Crate | Depends on | Tests also use | Restricted dependencies |
 | ----- | ---------- | -------------- | ----------------------- |
-| `sruman-core` |  |  | `serde_json`, `toml`, `ureq` |
+| `sruman-core` |  |  | `reqwest`, `serde_json`, `toml` |
 | `sruman` | `sruman-core` |  | `clap`, `serde_json`, `toml`, `tracing-subscriber` |
 <!-- crates:end -->
 
@@ -42,7 +42,7 @@ flowchart TD
   crates that list it; every other library is free to use by the rules of ARCHITECTURE.md
   §10. The restricted libraries:
   <!-- restricted:begin -->
-  `clap`, `crossterm`, `dirs`, `ratatui`, `serde_json`, `toml`, `tracing-subscriber`, `ureq`
+  `clap`, `crossterm`, `dirs`, `ratatui`, `reqwest`, `serde_json`, `toml`, `tracing-subscriber`
   <!-- restricted:end -->
 - A table lists what is **allowed**, not what is used: an edge can be added here before
   its first use.
