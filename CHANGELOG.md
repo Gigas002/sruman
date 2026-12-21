@@ -10,6 +10,7 @@ All notable changes to this project will be documented in this file.
 - **Breaking**: `libsruman` is now `sruman-core` (Rust path `sruman_core`);
   depend on `sruman-core` instead.
 - Tags no longer publish to crates.io for now: a release is on GitHub only.
+- lzma-rust2 0.27 (xz decoding unchanged; its fixes are in the multi-threaded encoders).
 
 ### Fixed
 
