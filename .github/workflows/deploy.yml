@@ -75,22 +75,24 @@ jobs:
           files: "*.tar.gz"
           generate_release_notes: true
 
-  publish-crates-io:
-    needs: [configure, github-release]
-    strategy:
-      max-parallel: 1
-      matrix:
-        package: ${{ fromJSON(needs.configure.outputs.publish) }}
-
-    name: publish (${{ matrix.package }})
-    runs-on: ubuntu-latest
-    if: github.event_name == 'push'
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: dtolnay/rust-toolchain@stable
-
-      - name: Publish crate
-        run: cargo publish -p ${{ matrix.package }}
-        env:
-          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+  # crates.io publishing is off for now (2026-12-21): a tag makes the GitHub release only.
+  # Uncomment this job to publish again.
+  # publish-crates-io:
+  #   needs: [configure, github-release]
+  #   strategy:
+  #     max-parallel: 1
+  #     matrix:
+  #       package: ${{ fromJSON(needs.configure.outputs.publish) }}
+  #
+  #   name: publish (${{ matrix.package }})
+  #   runs-on: ubuntu-latest
+  #   if: github.event_name == 'push'
+  #   steps:
+  #     - uses: actions/checkout@v7
+  #
+  #     - uses: dtolnay/rust-toolchain@stable
+  #
+  #     - name: Publish crate
+  #       run: cargo publish -p ${{ matrix.package }}
+  #       env:
+  #         CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
