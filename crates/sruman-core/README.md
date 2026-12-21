@@ -7,7 +7,7 @@ Its API is shaped for lootrs and gaki as well ([docs/PLAN.md](../../docs/PLAN.md
 "Library API sketch").
 
 May depend on: no other crate of this workspace; restricted libraries: `serde_json`,
-`toml`, `ureq` ([docs/CRATES.md](../../docs/CRATES.md)).
+`toml`, `ureq` ([crates/README.md](../README.md)).
 
 | Module | What |
 | ------ | ---- |
