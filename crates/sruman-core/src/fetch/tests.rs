@@ -75,8 +75,8 @@ fn get_enforces_the_limit_with_or_without_a_length() {
     ));
 }
 
-#[cfg(feature = "ureq")]
-mod ureq {
+#[cfg(feature = "reqwest")]
+mod reqwest {
     use super::{http::*, *};
 
     fn read(body: Body) -> Vec<u8> {
@@ -90,7 +90,7 @@ mod ureq {
     fn get_head_and_user_agent() {
         let server = Server::start();
         server.put_bytes("/a.txt", "hello");
-        let fetch = UreqFetch::new();
+        let fetch = ReqwestFetch::new();
         assert_eq!(fetch.get_text(&server.url("/a.txt"), 100).unwrap(), "hello");
         let head = fetch.head(&server.url("/a.txt")).unwrap();
         assert_eq!(head.len, Some(5));
@@ -111,7 +111,7 @@ mod ureq {
     #[test]
     fn errors_carry_status_and_url() {
         let server = Server::start();
-        let fetch = UreqFetch::new();
+        let fetch = ReqwestFetch::new();
         let url = server.url("/missing");
         let err = fetch.get(&url, 10).unwrap_err();
         assert!(err.is_not_found(), "{err}");
@@ -139,7 +139,7 @@ mod ureq {
         let server = Server::start();
         let data: Vec<u8> = (0..=255).cycle().take(10_000).collect();
         server.put_bytes("/f", data.clone());
-        let fetch = UreqFetch::new();
+        let fetch = ReqwestFetch::new();
 
         let body = fetch.get_from(&server.url("/f"), 4000).unwrap();
         assert_eq!((body.start, body.total), (4000, Some(10_000)));
@@ -180,7 +180,7 @@ mod ureq {
                 ..File::new(data.clone())
             },
         );
-        let fetch = UreqFetch::new();
+        let fetch = ReqwestFetch::new();
         let body = fetch.get_from(&server.url("/f"), 0).unwrap();
         let mut got = Vec::new();
         let mut reader = body.reader;
@@ -207,7 +207,7 @@ mod ureq {
                 },
             );
         }
-        let fetch = UreqFetch::with_stall_timeout(std::time::Duration::from_millis(300));
+        let fetch = ReqwestFetch::with_stall_timeout(std::time::Duration::from_millis(300));
         for path in ["/headers", "/body"] {
             let started = std::time::Instant::now();
             let result = fetch.get(&server.url(path), 1 << 20);
@@ -222,8 +222,8 @@ mod ureq {
 
     #[test]
     fn https_to_http_redirects_count_as_downgrades() {
-        use super::super::ureq_fetch::downgraded;
-        let uris = |list: &[&str]| -> Vec<::ureq::http::Uri> {
+        use super::super::reqwest_fetch::downgraded;
+        let uris = |list: &[&str]| -> Vec<::reqwest::Url> {
             list.iter().map(|u| u.parse().unwrap()).collect()
         };
         let https = "https://repo.example/a";
@@ -263,6 +263,9 @@ mod ureq {
                 ..File::default()
             },
         );
-        assert_eq!(UreqFetch::new().get(&server.url("/old"), 10).unwrap(), b"x");
+        assert_eq!(
+            ReqwestFetch::new().get(&server.url("/old"), 10).unwrap(),
+            b"x"
+        );
     }
 }
