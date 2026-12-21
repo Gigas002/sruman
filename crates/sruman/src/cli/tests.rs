@@ -2,7 +2,7 @@
 //! parses to, and what clap refuses.
 
 use clap::{Parser, error::ErrorKind};
-use libsruman::version::RuntimeRef;
+use sruman_core::version::RuntimeRef;
 
 use super::*;
 

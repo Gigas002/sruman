@@ -1,6 +1,6 @@
 use std::{collections::HashMap, ffi::OsString, fs, path::Path};
 
-use libsruman::version::Channel;
+use sruman_core::version::Channel;
 
 use super::*;
 

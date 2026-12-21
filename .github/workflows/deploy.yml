@@ -13,7 +13,7 @@ env:
   CARGO_TERM_COLOR: always
   # Dependency order for publishing
   BINARY_CRATES: '["sruman"]'
-  PUBLISH_CRATES: '["libsruman", "sruman"]'
+  PUBLISH_CRATES: '["sruman-core", "sruman"]'
 
 jobs:
   configure:

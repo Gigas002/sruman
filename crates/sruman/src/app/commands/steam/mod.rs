@@ -1,6 +1,6 @@
 //! `steam status|link|unlink` (D17): Steam on sruman's runtimes.
 
-use libsruman::{
+use sruman_core::{
     steam::{self, Slot, State, Steam, SteamError},
     store::Installed,
 };

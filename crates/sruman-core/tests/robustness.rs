@@ -5,13 +5,13 @@
 
 use std::{cmp::Ordering, collections::BTreeMap, path::Path};
 
-use libsruman::{
+use proptest::prelude::*;
+use sruman_core::{
     manifest::Manifest,
     mtree,
     overlay::HostLibs,
     version::{BuildId, Channel, RuntimeRef},
 };
-use proptest::prelude::*;
 
 /// Text that looks a little like the formats (separators, digits, markup),
 /// so cases get past the first check more often than random bytes do.
@@ -81,11 +81,11 @@ proptest! {
         let _ = HostLibs::parse(&text);
         #[cfg(feature = "download")]
         {
-            let _ = libsruman::sync::parse_sha256sums(&text);
-            let _ = libsruman::sync::parse_os_release(&text);
-            let _ = libsruman::sync::parse_autoindex(&text, None);
-            let _ = libsruman::sync::parse_autoindex(&text, Some(3));
-            let _ = libsruman::fetch::parse_content_range(&text);
+            let _ = sruman_core::sync::parse_sha256sums(&text);
+            let _ = sruman_core::sync::parse_os_release(&text);
+            let _ = sruman_core::sync::parse_autoindex(&text, None);
+            let _ = sruman_core::sync::parse_autoindex(&text, Some(3));
+            let _ = sruman_core::fetch::parse_content_range(&text);
         }
     }
 
@@ -166,11 +166,11 @@ fn manifest(packages: &BTreeMap<String, String>) -> Manifest {
 
 #[cfg(feature = "download")]
 mod archives {
-    use libsruman::{
+    use proptest::prelude::*;
+    use sruman_core::{
         install::extract::{Limits, extract_tar},
         progress::CancelFlag,
     };
-    use proptest::prelude::*;
 
     proptest! {
         #![proptest_config(ProptestConfig::with_cases(256))]

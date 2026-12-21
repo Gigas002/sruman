@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use libsruman::{
+use sruman_core::{
     catalog::Catalog,
     model::{self, ValidationContext},
 };

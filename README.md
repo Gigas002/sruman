@@ -44,7 +44,7 @@ from, how they're checked, troubleshooting). Examples are in
   See [Steam](docs/USAGE.md#steam). Moving Steam's library, caches and logs
   out of its folder is [gaki](https://github.com/Gigas002/gaki)'s
   (`gaki-cli steam relocate`).
-- **Library first.** `libsruman` holds all the logic, so
+- **Library first.** `sruman-core` holds all the logic, so
   [lootrs](https://github.com/Gigas002/lootrs) and
   [gaki](https://github.com/Gigas002/gaki) can use it as an optional feature.
 
@@ -95,7 +95,7 @@ sruman doctor                             # check the system (user namespaces, r
 ## Building
 
 ```sh
-cargo build --release                       # sruman + libsruman with default features
+cargo build --release                       # sruman + sruman-core with default features
 cargo build --release --no-default-features # no network code: manage and run existing runtimes only
 ```
 

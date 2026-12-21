@@ -1,11 +1,11 @@
-//! Command dispatch (4.4): one handler per command, thin over `libsruman`.
+//! Command dispatch (4.4): one handler per command, thin over `sruman-core`.
 //! Handlers print through [`Printer`] and return the process exit code, or
 //! an [`AppError`] whose [`AppError::exit_code`] follows lootrs: `1` runtime
 //! failure, `2` invalid input or config, `3` not running, `4` busy.
 
 use std::{io, path::Path};
 
-use libsruman::{
+use sruman_core::{
     catalog::Catalog,
     launch::{LaunchContext, LaunchError},
     model::{self, Issue, LoadedGames, LoadedProfiles, Profile, Severity, ValidationContext},
@@ -120,9 +120,9 @@ impl From<ImportError> for AppError {
 }
 
 #[cfg(feature = "download")]
-impl From<libsruman::install::InstallError> for AppError {
-    fn from(err: libsruman::install::InstallError) -> Self {
-        use libsruman::install::InstallError;
+impl From<sruman_core::install::InstallError> for AppError {
+    fn from(err: sruman_core::install::InstallError) -> Self {
+        use sruman_core::install::InstallError;
         match err {
             InstallError::Store(err) => err.into(),
             InstallError::Cancelled => Self::Cancelled,
@@ -136,10 +136,10 @@ impl From<libsruman::install::InstallError> for AppError {
 }
 
 #[cfg(feature = "download")]
-impl From<libsruman::sync::SyncError> for AppError {
-    fn from(err: libsruman::sync::SyncError) -> Self {
+impl From<sruman_core::sync::SyncError> for AppError {
+    fn from(err: sruman_core::sync::SyncError) -> Self {
         match err {
-            libsruman::sync::SyncError::UnknownRuntime(_) => Self::Invalid(err.to_string()),
+            sruman_core::sync::SyncError::UnknownRuntime(_) => Self::Invalid(err.to_string()),
             err => Self::Failed(err.to_string()),
         }
     }
@@ -197,8 +197,8 @@ impl App<'_> {
 
     #[cfg(feature = "download")]
     /// The sync index's cache.
-    pub fn sync_dir(&self) -> libsruman::sync::SyncDir {
-        libsruman::sync::SyncDir::new(&self.settings.dirs.app.sync_cache)
+    pub fn sync_dir(&self) -> sruman_core::sync::SyncDir {
+        sruman_core::sync::SyncDir::new(&self.settings.dirs.app.sync_cache)
     }
 
     /// The profiles, as loaded from the profiles directory.

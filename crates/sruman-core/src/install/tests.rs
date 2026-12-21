@@ -967,7 +967,7 @@ fn cancel_before_commit_installs_nothing() {
 
 /// Extracts a real archive from Valve and checks it with its own
 /// `mtree.txt.gz` at content depth. Run with
-/// `SRUMAN_REAL_ARCHIVE=/path/SteamLinuxRuntime_sniper.tar.xz cargo test -p libsruman -- --ignored real_archive`.
+/// `SRUMAN_REAL_ARCHIVE=/path/SteamLinuxRuntime_sniper.tar.xz cargo test -p sruman-core -- --ignored real_archive`.
 #[test]
 #[ignore = "needs a downloaded archive in SRUMAN_REAL_ARCHIVE"]
 fn real_archive_extracts_and_verifies() {

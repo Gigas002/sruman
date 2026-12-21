@@ -575,25 +575,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "libsruman"
-version = "0.2.1"
-dependencies = [
- "flate2",
- "libgameprofiles",
- "lzma-rust2",
- "proptest",
- "rustix",
- "serde",
- "serde_json",
- "sha2",
- "tar",
- "tempfile",
- "thiserror",
- "toml",
- "ureq",
-]
-
-[[package]]
 name = "linux-raw-sys"
 version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -958,8 +939,29 @@ dependencies = [
  "clap",
  "insta",
  "jiff",
- "libsruman",
  "lzma-rust2",
+ "rustix",
+ "serde",
+ "serde_json",
+ "sha2",
+ "sruman-core",
+ "tar",
+ "tempfile",
+ "thiserror",
+ "toml",
+ "tracing",
+ "tracing-appender",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "sruman-core"
+version = "0.2.1"
+dependencies = [
+ "flate2",
+ "libgameprofiles",
+ "lzma-rust2",
+ "proptest",
  "rustix",
  "serde",
  "serde_json",
@@ -968,9 +970,7 @@ dependencies = [
  "tempfile",
  "thiserror",
  "toml",
- "tracing",
- "tracing-appender",
- "tracing-subscriber",
+ "ureq",
 ]
 
 [[package]]

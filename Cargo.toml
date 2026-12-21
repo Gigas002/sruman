@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/libsruman", "crates/sruman"]
+members = ["crates/sruman-core", "crates/sruman"]
 resolver = "3"
 
 [workspace.lints.rust]
@@ -20,7 +20,7 @@ clap = { version = "4", features = ["derive"] }
 # xz: pure Rust, with a multithreaded block decoder (Valve's archives are
 # multi-block: ~1.1 s vs ~9 s single-threaded for sniper); no C build.
 lzma-rust2 = { version = "0.26", default-features = false, features = ["std", "xz", "optimization"] }
-libsruman = { path = "crates/libsruman", version = "0.2.1", default-features = false }
+sruman-core = { path = "crates/sruman-core", version = "0.2.1", default-features = false }
 # Profiles (`profiles/*.toml`): the format sruman, lootrs and gaki share.
 libgameprofiles = "0.1"
 # gzip for runtime file lists (mtree.txt.gz); pure-Rust miniz_oxide backend
@@ -32,7 +32,7 @@ rustix = { version = "1", features = ["fs", "process"] }
 serde = { version = "1", features = ["derive"] }
 # Local time for run-log names, headers and lines (sruman), as in lootrs.
 jiff = "1"
-# system-info's JSON report (libsruman `diag`), `--json` (sruman)
+# system-info's JSON report (sruman-core `diag`), `--json` (sruman)
 serde_json = "1"
 # SHA-256 for `verify --full` (mtree digests) and archive checks
 sha2 = "0.11"

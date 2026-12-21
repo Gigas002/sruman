@@ -11,7 +11,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use libsruman::progress::{Phase, Progress};
+use sruman_core::progress::{Phase, Progress};
 
 use crate::{config::ColorChoice, settings::Output};
 

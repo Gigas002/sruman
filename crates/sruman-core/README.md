@@ -1,4 +1,4 @@
-# libsruman
+# sruman-core
 
 Steam Linux Runtime management: the runtime catalog and store, syncing and installing
 builds, profiles and prefixes, and the commands that launch games in them. It never parses

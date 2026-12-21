@@ -10,7 +10,7 @@
 //!
 //! Lock files live outside the prefix, in the caller's lock directory
 //! (`$XDG_RUNTIME_DIR/sruman`), named by a hash of the prefix's canonical
-//! path. The hash is SHA-256, so every program that links libsruman (sruman,
+//! path. The hash is SHA-256, so every program that links sruman-core (sruman,
 //! lootrs, gaki) agrees on the name.
 
 use std::{

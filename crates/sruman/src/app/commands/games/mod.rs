@@ -3,14 +3,14 @@
 
 use std::{collections::BTreeMap, path::PathBuf};
 
-use libsruman::{
+use serde::Serialize;
+use sruman_core::{
     launch::{self, Tag, Target},
     model::{self, Issue, Severity},
     prefix::{self, HomeMode, PrefixUse},
     process::{self, Session, SessionTag, Stopped},
     version::BuildId,
 };
-use serde::Serialize;
 
 use crate::app::{
     App, AppError,
@@ -263,7 +263,7 @@ pub fn show(app: &mut App, name: &str) -> Result<u8, AppError> {
     );
     let mut show = Show {
         name: game.name.clone(),
-        exe: libsruman::paths::expand_tilde(&game.exe, app.home()),
+        exe: sruman_core::paths::expand_tilde(&game.exe, app.home()),
         args: game.args.clone(),
         cwd: None,
         profile: profile_name,
@@ -273,7 +273,7 @@ pub fn show(app: &mut App, name: &str) -> Result<u8, AppError> {
         prefix: profile
             .prefix
             .as_deref()
-            .map(|p| libsruman::paths::expand_tilde(p, app.home())),
+            .map(|p| sruman_core::paths::expand_tilde(p, app.home())),
         command: None,
         env: BTreeMap::new(),
         problems: Vec::new(),
@@ -466,7 +466,7 @@ pub fn init(app: &mut App, name: &str) -> Result<u8, AppError> {
             "profile `{name}` has no prefix: it runs in your real home"
         )));
     };
-    let prefix = libsruman::paths::expand_tilde(prefix, app.home());
+    let prefix = sruman_core::paths::expand_tilde(prefix, app.home());
     supervisor::ensure_runtime(app, &profile)?;
     let (slr, _) = model::slr(&profile).map_err(AppError::Invalid)?;
     let store = app.store();

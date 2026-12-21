@@ -5,7 +5,7 @@
 
 use std::path::PathBuf;
 
-use libsruman::{
+use sruman_core::{
     catalog::{Arch, Catalog},
     fetch::UreqFetch,
     install::{Transaction, TxOptions},

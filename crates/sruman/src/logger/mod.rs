@@ -55,7 +55,7 @@ pub fn init(logging: &Logging) -> Result<WorkerGuard, LoggerError> {
 pub fn subscriber(
     logging: &Logging,
 ) -> Result<(impl Subscriber + Send + Sync + use<>, WorkerGuard), LoggerError> {
-    libsruman::paths::private_dir(&logging.dir).map_err(LoggerError::CreateDir)?;
+    sruman_core::paths::private_dir(&logging.dir).map_err(LoggerError::CreateDir)?;
     let appender = RollingFileAppender::builder()
         .rotation(Rotation::DAILY)
         .filename_prefix(FILE_PREFIX)

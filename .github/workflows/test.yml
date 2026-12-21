@@ -42,7 +42,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: [sruman, libsruman]
+        package: [sruman, sruman-core]
 
     name: codecov (${{ matrix.package }})
     runs-on: ubuntu-latest

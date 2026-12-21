@@ -2,7 +2,7 @@
 //! user namespaces, the runtime's own bubblewrap creating one, and its
 //! `steam-runtime-check-requirements` and `steam-runtime-system-info`.
 
-use libsruman::{
+use sruman_core::{
     catalog::Arch,
     diag::{self, Finding, Kernel, Level, TOOL_TIMEOUT},
     launch,

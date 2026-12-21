@@ -5,13 +5,13 @@ use std::{
     process::Command,
 };
 
-use libsruman::{
+use serde::Serialize;
+use sruman_core::{
     model::{self, Profile, SlrMode},
     prefix::{self, PrefixState},
     process,
     version::{BuildId, RuntimeRef},
 };
-use serde::Serialize;
 
 use super::games;
 use crate::app::{App, AppError};
@@ -32,7 +32,7 @@ fn in_use(app: &App, profile: &Profile, sessions: &[process::Session]) -> bool {
     let prefix = profile
         .prefix
         .as_deref()
-        .map(|p| libsruman::paths::expand_tilde(p, app.home()));
+        .map(|p| sruman_core::paths::expand_tilde(p, app.home()));
     prefix
         .as_deref()
         .is_some_and(|p| prefix::in_use(&app.settings.dirs.app.locks, p))
@@ -53,7 +53,7 @@ fn row(app: &App, profile: &Profile, implicit: bool, sessions: &[process::Sessio
         prefix: profile
             .prefix
             .as_deref()
-            .map(|p| libsruman::paths::expand_tilde(p, app.home())),
+            .map(|p| sruman_core::paths::expand_tilde(p, app.home())),
         implicit,
         in_use: in_use(app, profile, sessions),
     }
@@ -389,7 +389,7 @@ pub fn delete(app: &mut App, names: &[String], with_prefix: bool) -> Result<u8, 
     for name in names {
         let profile = &profiles.profiles[name];
         if with_prefix && let Some(prefix) = &profile.prefix {
-            let dir = libsruman::paths::expand_tilde(prefix, app.home());
+            let dir = sruman_core::paths::expand_tilde(prefix, app.home());
             let others: Vec<&str> = prefix::sharing(prefix, &profiles, app.home())
                 .into_iter()
                 .filter(|other| !names.iter().any(|n| n == other))

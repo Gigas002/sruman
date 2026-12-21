@@ -1,7 +1,7 @@
 //! The `sruman` binary end to end (4.6), in a private set of XDG
 //! directories: the parse matrix's exit codes, `check` on the examples,
 //! `run`/`execute` in both modes against a fake runtime whose `run` records
-//! its argv and env, and `install`/`upgrade --sync` against libsruman's
+//! its argv and env, and `install`/`upgrade --sync` against sruman-core's
 //! fixture image server.
 
 #![allow(
@@ -10,10 +10,10 @@
 )]
 
 #[cfg(feature = "download")]
-#[path = "../../libsruman/tests/support/http.rs"]
+#[path = "../../sruman-core/tests/support/http.rs"]
 mod http;
 #[cfg(feature = "download")]
-#[path = "../../libsruman/tests/support/images.rs"]
+#[path = "../../sruman-core/tests/support/images.rs"]
 mod images;
 
 use std::{
@@ -197,7 +197,7 @@ fn parse_matrix_exit_codes() {
     assert!(err.contains("/nonexistent: No such file"), "{err}");
     // The store is locked by someone else.
     {
-        let store = libsruman::store::Store::open(s.root().join("data/sruman/runtimes"));
+        let store = sruman_core::store::Store::open(s.root().join("data/sruman/runtimes"));
         let _lock = store.lock().unwrap();
         let err = case(&["import", "/nonexistent"], 4);
         assert!(err.contains("busy") || err.contains("lock"), "{err}");
@@ -700,7 +700,7 @@ mod server {
 
     fn manifest(build: &str) -> String {
         fs::read_to_string(format!(
-            "{}/../libsruman/tests/fixtures/manifests/{build}.sniper.manifest.dpkg",
+            "{}/../sruman-core/tests/fixtures/manifests/{build}.sniper.manifest.dpkg",
             env!("CARGO_MANIFEST_DIR")
         ))
         .unwrap()

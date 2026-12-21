@@ -6,7 +6,7 @@
 
 use std::path::{Path, PathBuf};
 
-use libsruman::{
+use sruman_core::{
     model::{self, SlrMode},
     paths,
     version::RuntimeRef,

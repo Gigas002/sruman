@@ -506,7 +506,7 @@ fn container_paths_are_not_shared() {
 /// and the builds and prefix stay locked exactly while it runs. Either
 /// `SRUMAN_REAL_BUILD=<extracted container build>` (linked as sniper), or
 /// `SRUMAN_REAL_STORE=<store root> SRUMAN_REAL_RUNTIME=<name>`:
-/// `cargo test -p libsruman --lib -- --ignored real_launch --nocapture`
+/// `cargo test -p sruman-core --lib -- --ignored real_launch --nocapture`
 #[test]
 #[ignore = "needs a real runtime (SRUMAN_REAL_BUILD or SRUMAN_REAL_STORE)"]
 fn real_launch() {

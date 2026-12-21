@@ -11,7 +11,7 @@
 use std::path::PathBuf;
 
 use clap::{ArgAction, Args, Parser, Subcommand, ValueEnum};
-use libsruman::{
+use sruman_core::{
     model::{self, SlrMode},
     version::RuntimeRef,
 };

@@ -1,10 +1,10 @@
 # sruman
 
-The `sruman` command line, the frontend of [libsruman](../libsruman/README.md): it parses
-the command line, resolves the settings, logs, prints, and supervises the games it starts.
-Its modules are a library target only so its integration tests can reach them.
+The `sruman` command line, the frontend of [sruman-core](../sruman-core/README.md): it
+parses the command line, resolves the settings, logs, prints, and supervises the games it
+starts. Its modules are a library target only so its integration tests can reach them.
 
-May depend on: `libsruman`; restricted libraries: `clap`, `serde_json`, `toml`,
+May depend on: `sruman-core`; restricted libraries: `clap`, `serde_json`, `toml`,
 `tracing-subscriber` ([docs/CRATES.md](../../docs/CRATES.md)).
 
 | Module | What |

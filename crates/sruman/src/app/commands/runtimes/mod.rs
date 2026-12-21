@@ -4,7 +4,8 @@
 
 use std::path::{Path, PathBuf};
 
-use libsruman::{
+use serde::Serialize;
+use sruman_core::{
     model::{self, LoadedProfiles},
     mtree::{self, Depth},
     store::{
@@ -13,13 +14,12 @@ use libsruman::{
     },
     version::{BuildId, RuntimeRef},
 };
-use serde::Serialize;
 
 use super::date;
 use crate::app::{App, AppError};
 
 #[cfg(feature = "download")]
-use libsruman::{
+use sruman_core::{
     fetch::{Fetch, UreqFetch},
     install::{SkipReason, Transaction, TxOptions, Upgrade, UpgradeOptions},
     progress::CancelFlag,
@@ -784,7 +784,7 @@ type Remote = (
     BuildId,
     Option<String>,
     Option<u64>,
-    Option<libsruman::manifest::Manifest>,
+    Option<sruman_core::manifest::Manifest>,
 );
 
 /// `info` on a runtime that isn't installed: the sync index.
@@ -809,7 +809,7 @@ fn remote_info(app: &App, target: &RuntimeRef) -> Result<Remote, AppError> {
         }
     };
     let info = index.builds.get(&build).ok_or_else(not_synced)?;
-    let arch = libsruman::catalog::Arch::current();
+    let arch = sruman_core::catalog::Arch::current();
     let size = arch
         .and_then(|a| info.archives.get(&a))
         .and_then(|a| a.size);
@@ -1054,7 +1054,7 @@ pub fn verify(app: &mut App, targets: &[RuntimeRef], full: bool) -> Result<u8, A
 /// of builds that aren't installed (all of them with `--all`).
 #[cfg(feature = "download")]
 pub fn clean(app: &mut App, all: bool) -> Result<u8, AppError> {
-    use libsruman::store::{CleanPolicy, KeptBecause};
+    use sruman_core::store::{CleanPolicy, KeptBecause};
 
     let question = if all {
         "Remove old runtime builds and ALL cached archives?"
@@ -1214,7 +1214,7 @@ fn import_archive(
     lock: &StoreLock,
     archive: &Path,
 ) -> Result<Installed, AppError> {
-    use libsruman::{
+    use sruman_core::{
         install::extract::{Limits, extract_tar_xz},
         store::{BuildMeta, MakeCurrent},
     };
@@ -1224,18 +1224,18 @@ fn import_archive(
     std::fs::create_dir(&tree).map_err(|e| AppError::Failed(format!("{}: {e}", tree.display())))?;
     {
         let mut bar = app.out.progress();
-        libsruman::progress::Progress::begin(&mut bar, &archive.display().to_string());
+        sruman_core::progress::Progress::begin(&mut bar, &archive.display().to_string());
         let size = std::fs::metadata(archive).map_or(0, |m| m.len());
-        libsruman::progress::Progress::phase(
+        sruman_core::progress::Progress::phase(
             &mut bar,
-            libsruman::progress::Phase::Extract,
+            sruman_core::progress::Phase::Extract,
             Some(size),
         );
         // The build's manifest is inside the archive, so the cap follows
         // the archive's size.
         let limits = Limits::for_build(None, size);
         let result = extract_tar_xz(archive, &tree, limits, &mut bar, &CancelFlag::new());
-        libsruman::progress::Progress::end(&mut bar, result.is_ok());
+        sruman_core::progress::Progress::end(&mut bar, result.is_ok());
         result.map_err(|e| AppError::Failed(format!("{}: {e}", archive.display())))?;
     }
     let found = import::detect(&tree, app.catalog())?;

@@ -1,6 +1,6 @@
 //! `provide-umu` (D15): hand a runtime to umu in its own folder layout.
 
-use libsruman::{
+use sruman_core::{
     umu::{self, Folders, UmuError},
     version::RuntimeRef,
 };

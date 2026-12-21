@@ -148,10 +148,10 @@ The integration tests use a local fake of the server. To check against
 Valve's real one (network; downloads about 190 MB for sniper):
 
 ```sh
-cargo test -p libsruman --test real_server -- --ignored --nocapture
+cargo test -p sruman-core --test real_server -- --ignored --nocapture
 # another runtime, and keep the files to look at:
 SRUMAN_REAL_INSTALL=scout SRUMAN_REAL_DIR=/tmp/sruman-real \
-  cargo test -p libsruman --test real_server -- --ignored --nocapture
+  cargo test -p sruman-core --test real_server -- --ignored --nocapture
 ```
 
 It refreshes every runtime, lists sniper's builds, installs the chosen
@@ -160,5 +160,5 @@ extractor alone on an archive you already have:
 
 ```sh
 SRUMAN_REAL_ARCHIVE=/path/SteamLinuxRuntime_sniper.tar.xz \
-  cargo test --release -p libsruman --lib -- --ignored real_archive --nocapture
+  cargo test --release -p sruman-core --lib -- --ignored real_archive --nocapture
 ```

@@ -6,7 +6,7 @@ use std::{fs, path::Path};
 fn sources() -> Vec<(String, String)> {
     let crates = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
     let mut out = Vec::new();
-    let mut dirs = vec![crates.join("libsruman/src"), crates.join("sruman/src")];
+    let mut dirs = vec![crates.join("sruman-core/src"), crates.join("sruman/src")];
     while let Some(dir) = dirs.pop() {
         for entry in fs::read_dir(&dir).unwrap() {
             let path = entry.unwrap().path();

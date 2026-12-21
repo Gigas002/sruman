@@ -4,7 +4,7 @@
 
 use std::{collections::BTreeMap, ffi::OsString, path::PathBuf, time::Duration};
 
-use libsruman::{
+use sruman_core::{
     catalog::{Catalog, CatalogError},
     model,
     paths::{self, AppDirs, PathsError, XdgDirs},
@@ -238,7 +238,7 @@ impl Settings {
             model::validate_name(profile).map_err(|err| invalid("default_profile", err))?;
         }
         for name in file.channels.keys() {
-            libsruman::version::validate_runtime_name(name)
+            sruman_core::version::validate_runtime_name(name)
                 .map_err(|err| invalid("channels", err.to_string()))?;
         }
         let keep = file.log_keep.unwrap_or(DEFAULT_LOG_KEEP);

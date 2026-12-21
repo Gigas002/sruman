@@ -18,10 +18,10 @@ flowchart TD
         sruman[sruman]
     end
     subgraph l1 [Domain and use cases]
-        libsruman[libsruman]
+        sruman_core[sruman-core]
     end
 
-    sruman --> libsruman
+    sruman --> sruman_core
 ```
 
 ## The rules
@@ -29,8 +29,8 @@ flowchart TD
 <!-- crates:begin -->
 | Crate | Depends on | Tests also use | Restricted dependencies |
 | ----- | ---------- | -------------- | ----------------------- |
-| `libsruman` |  |  | `serde_json`, `toml`, `ureq` |
-| `sruman` | `libsruman` |  | `clap`, `serde_json`, `toml`, `tracing-subscriber` |
+| `sruman-core` |  |  | `serde_json`, `toml`, `ureq` |
+| `sruman` | `sruman-core` |  | `clap`, `serde_json`, `toml`, `tracing-subscriber` |
 <!-- crates:end -->
 
 - **Depends on**: the workspace crates a crate may use; **Tests also use**: the workspace
@@ -50,7 +50,7 @@ flowchart TD
 
 | Crate | Layer | Owns | Never |
 | ----- | ----- | ---- | ----- |
-| `libsruman` | Domain and use cases | Steam Linux Runtimes: catalog, fetching, installing, syncing, overlays, prefixes, launching through profiles | argument parsing, logging setup |
+| `sruman-core` | Domain and use cases | Steam Linux Runtimes: catalog, fetching, installing, syncing, overlays, prefixes, launching through profiles | argument parsing, logging setup |
 | `sruman` | Frontend | The binary: cli, config, settings, logger, output | runtime logic |
 
 **Headless first**: everything sruman does runs without a UI, so every frontend and the

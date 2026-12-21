@@ -10,8 +10,8 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use libsruman::{catalog::RuntimeOverride, version::Channel};
 use serde::Deserialize;
+use sruman_core::{catalog::RuntimeOverride, version::Channel};
 
 #[cfg(test)]
 mod tests;

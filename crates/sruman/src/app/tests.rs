@@ -1,6 +1,6 @@
 use std::{io, path::PathBuf};
 
-use libsruman::{
+use sruman_core::{
     model::{Issue, Subject},
     prefix::PrefixError,
     store::StoreError,

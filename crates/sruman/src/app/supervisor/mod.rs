@@ -10,7 +10,7 @@
 //! drops it first), so the game can't inherit it; flocks follow the open
 //! file, and a game holding `.lock` would block every install while it
 //! runs. Only the build holds and the prefix lock from
-//! [`libsruman::launch::LaunchPlan::acquire`] are passed on, on purpose.
+//! [`sruman_core::launch::LaunchPlan::acquire`] are passed on, on purpose.
 
 #![allow(
     clippy::disallowed_methods,
@@ -29,7 +29,7 @@ use std::{
 };
 
 use jiff::{ZonedDateTime, fmt::strtime};
-use libsruman::{
+use sruman_core::{
     catalog::Entry,
     launch::{self, LaunchError, LaunchSpec, Tag, Target},
     model::{self, Game, Profile, SlrMode},
@@ -255,7 +255,7 @@ pub fn install_missing(app: &mut App, missing: &[RuntimeRef], who: &str) -> Resu
                     .out
                     .confirm(&format!("{names}: not installed. Install it now?"), true)?);
         if install {
-            let fetch = libsruman::fetch::UreqFetch::new();
+            let fetch = sruman_core::fetch::UreqFetch::new();
             super::commands::runtimes::install_with(app, &fetch, missing, true, false, false)?;
             return Ok(());
         }
@@ -422,7 +422,7 @@ fn acquire_error(err: LaunchError) -> AppError {
 /// An exclusive lock per game while it starts.
 fn game_lock(locks: &Path, game: &str) -> Result<File, AppError> {
     let path = locks.join(format!("game-{game}.lock"));
-    let file = libsruman::paths::lock_file(&path)
+    let file = sruman_core::paths::lock_file(&path)
         .map_err(|e| AppError::Failed(format!("{}: {e}", path.display())))?;
     match file.try_lock() {
         Ok(()) => Ok(file),

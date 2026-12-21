@@ -10,7 +10,7 @@ mod support {
 
 use std::{fs, path::PathBuf};
 
-use libsruman::{
+use sruman_core::{
     catalog::{Arch, Catalog, RuntimeOverride},
     fetch::{USER_AGENT, UreqFetch},
     install::{InstallError, Transaction, TxOptions, Upgrade, UpgradeOptions},
@@ -153,7 +153,7 @@ impl World {
         .unwrap()
     }
 
-    fn commit(&self, tx: &Transaction) -> libsruman::install::CommitReport {
+    fn commit(&self, tx: &Transaction) -> sruman_core::install::CommitReport {
         let lock = self.store.lock().unwrap();
         tx.commit(
             &self.fetch,

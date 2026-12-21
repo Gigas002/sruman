@@ -177,3 +177,11 @@ Claude Code needs, and Claude Code's editing tools refuse to write through it).
 template; they were at the repository root. **Why**: the user asked for it: the root keeps
 the workspace, docs and scripts apart from the crates, and the layout matches the
 template's other projects. **Alternatives**: the crates at the root (the old layout).
+
+## 2026-12-21 `libsruman` is `sruman-core`
+
+**Decision**: the domain crate is `sruman-core` (folder `crates/sruman-core`, Rust path
+`sruman_core`), the template's name for it, instead of `libsruman`. **Why**: the user
+chose the template's names for this project. crates.io keeps `libsruman` at its last
+version; `sruman-core` is a new name there. **Alternatives**: keep `libsruman` (no rename
+for dependents, but unlike the template).

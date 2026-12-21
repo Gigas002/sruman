@@ -10,7 +10,7 @@ onto this repository.
 
 | Crate | Layer | Owns |
 | ----- | ----- | ---- |
-| `libsruman` | Domain and use cases | Steam Linux Runtimes: catalog, fetching, installing, syncing, overlays, prefixes, launching through profiles |
+| `sruman-core` | Domain and use cases | Steam Linux Runtimes: catalog, fetching, installing, syncing, overlays, prefixes, launching through profiles |
 | `sruman` | Frontend | The binary: cli, config, settings, logger, output |
 
 What each may depend on, and who owns what: [CRATES.md](CRATES.md). The crates sit in
