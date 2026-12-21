@@ -81,6 +81,9 @@ a breaking change bumps the minor version.
 
 ## 2026-12-07 Keep rustls on aws-lc-rs (ureq 3.6's default)
 
+(The client is `reqwest` since 2026-12-22, on the same provider: see "`reqwest` for HTTP"
+below.)
+
 **Decision**: keep `ureq`'s default `rustls` crypto provider (`aws-lc-rs`) instead of
 wiring `ring` manually. **Why**: `ureq 3.6` switched its `rustls` feature from `ring` to
 `aws-lc-rs` and removed the `_ring` feature; `aws-lc-rs` is actively maintained and is the
@@ -201,3 +204,19 @@ moved from `docs/CRATES.md` to `crates/README.md`, where the template keeps them
 rules are what that README says, so one file holds them. **Alternatives**: keep
 `docs/CRATES.md` and add a short `crates/README.md` pointing to it (two files to keep in
 step).
+
+## 2026-12-22 `reqwest` for HTTP
+
+**Decision** (the user, through the QA selector): the default `Fetch` is `ReqwestFetch`, on
+`reqwest`'s blocking client with rustls (`aws-lc-rs`, the system's certificates through
+`rustls-platform-verifier`), HTTP/1.1, no gzip; the Cargo feature `ureq` is now `reqwest`.
+`Fetch` stays sync (PLAN.md D2). Redirects: at most 5, and a policy refuses any hop from
+HTTPS to plain HTTP before it is followed (`ureq` checked the history afterwards). The
+stall timeout is `reqwest`'s timeout, which bounds the wait for the response and each read
+of the body. **Why**: the user asked for `reqwest`, the client gaki and most of the
+ecosystem use. **Alternatives**: the async client (an async `Fetch` and a tokio runtime in
+sruman: a bigger change for nothing sruman needs yet; the pros and cons went to the user,
+who chose blocking); keeping `ureq`. **Cost**: the release binary grows from 6.42 MB to
+7.47 MB (+16 %; hyper and a tokio runtime that the blocking client runs on a thread); the
+system's certificates replace the bundled webpki roots.
+
