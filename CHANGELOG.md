@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.
   depend on `sruman-core` instead.
 - Tags no longer publish to crates.io for now: a release is on GitHub only.
 - lzma-rust2 0.27 (xz decoding unchanged; its fixes are in the multi-threaded encoders).
+- **Breaking**: HTTP goes through `reqwest` (blocking, rustls) instead of `ureq`:
+  `UreqFetch` is now `ReqwestFetch`, and the Cargo feature `ureq` is now `reqwest`. TLS
+  checks against the system's certificates instead of bundled roots. The release binary is
+  about 1 MB (16 %) larger.
 
 ### Fixed
 
