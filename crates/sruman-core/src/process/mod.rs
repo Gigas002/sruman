@@ -162,39 +162,46 @@ fn is_complete_environ(bytes: &[u8]) -> bool {
 /// Between `begin_new_exec` and `create_elf_tables`, Linux briefly marks the
 /// new `mm` non-dumpable (`EACCES`) and leaves `arg_start..arg_end` and
 /// `env_start..env_end` at 0 (empty `cmdline` and `environ`); a read started
-/// just before `execve` can also return a truncated prefix without the
-/// trailing NUL. Once `create_elf_tables` runs, both become readable together.
+/// just before `execve` can also return a truncated prefix, which may end on
+/// an entry's NUL and so look complete, and a read can come back empty while
+/// the kernel can't get at the memory. So a read only counts once it is
+/// stable: two `environ` reads alike, with the same `cmdline` before and
+/// after them.
 fn read_environ(dir: &Path) -> Option<Vec<u8>> {
     let env_path = dir.join("environ");
-    match read_proc_file(&env_path) {
-        Ok(bytes) if is_complete_environ(&bytes) => return Some(bytes),
-        Err(err) if err.kind() != io::ErrorKind::PermissionDenied => return None,
-        Ok(_) | Err(_) => {}
-    }
-    if !owned_by_us(dir) {
-        return None;
-    }
     let stat_path = dir.join("stat");
     let cmd_path = dir.join("cmdline");
     let deadline = Instant::now() + EXEC_SETTLE_TIMEOUT;
+    let mut own = None;
     let mut yields = 0u8;
     loop {
+        let cmd_before = fs::read(&cmd_path).ok()?;
+        let first = read_proc_file(&env_path);
+        let second = read_proc_file(&env_path);
+        let cmd_after = fs::read(&cmd_path).ok()?;
+        let first = match first {
+            Err(err) if err.kind() != io::ErrorKind::PermissionDenied => return None,
+            first => first.ok(),
+        };
+        let stable = cmd_before == cmd_after && second.ok() == first;
+        if stable {
+            match first {
+                Some(bytes) if is_complete_environ(&bytes) => return Some(bytes),
+                // A stable, non-empty `cmdline` means the process is not
+                // mid-`execve`: permanently non-dumpable (`ssh-agent`), or a
+                // genuinely empty environment.
+                first if !cmd_before.is_empty() => return first,
+                _ => {}
+            }
+        }
+        // Waiting is only worth it for our own processes: others' are
+        // usually unreadable anyway.
+        if !*own.get_or_insert_with(|| owned_by_us(dir)) {
+            return None;
+        }
         let stat = parse_stat(&fs::read_to_string(&stat_path).ok()?)?;
         if stat.is_zombie() || stat.is_kthread() {
             return None;
-        }
-        let cmd_empty_before = fs::read(&cmd_path).ok()?.is_empty();
-        match read_proc_file(&env_path) {
-            Ok(bytes) if is_complete_environ(&bytes) => return Some(bytes),
-            Err(err) if err.kind() != io::ErrorKind::PermissionDenied => return None,
-            res => {
-                // `cmdline` non-empty both before and after reading `environ`
-                // means the process is not mid-`execve` (permanently
-                // non-dumpable such as `ssh-agent`, or genuinely empty env).
-                if !cmd_empty_before && !fs::read(&cmd_path).ok()?.is_empty() {
-                    return res.ok();
-                }
-            }
         }
         if Instant::now() >= deadline {
             return read_proc_file(&env_path).ok();

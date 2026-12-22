@@ -16,6 +16,12 @@ All notable changes to this project will be documented in this file.
   checks against the system's certificates instead of bundled roots. The release binary is
   about 1 MB (16 %) larger.
 
+### Fixed
+
+- Listing sessions no longer drops or misreads a process caught mid-`execve` as
+  often: its environment counts only once two reads agree, with the same command
+  line around them.
+
 ## [0.2.0] - 2026-12-08
 
 ### Added
