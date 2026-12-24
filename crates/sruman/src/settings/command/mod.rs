@@ -236,8 +236,10 @@ pub enum Steam {
     Status,
     /// `steam link`.
     Link {
-        /// The runtimes; empty links all of Steam's.
-        runtimes: Vec<String>,
+        /// The runtimes, optionally `=build`; empty links all of Steam's.
+        runtimes: Vec<RuntimeRef>,
+        /// `--current`: link each runtime to its `current` installed build.
+        current: bool,
     },
     /// `steam unlink`.
     Unlink {
@@ -399,6 +401,27 @@ impl Command {
                 mode,
                 prefix: prefix.map(|p| cli_path(&p, ctx)),
             }),
+            Self::Steam(Steam::Link { runtimes, current }) => {
+                if current && let Some(pinned) = runtimes.iter().find(|r| r.is_pinned()) {
+                    return Err(UsageError(format!(
+                        "`--current` can't be combined with an explicit build (`{pinned}`)"
+                    )));
+                }
+                for (i, a) in runtimes.iter().enumerate() {
+                    if let Some(b) = runtimes
+                        .get(i + 1..)
+                        .into_iter()
+                        .flatten()
+                        .find(|b| b.name == a.name && b.build != a.build)
+                    {
+                        return Err(UsageError(format!(
+                            "`{}` given twice with different targets (`{a}` and `{b}`)",
+                            a.name
+                        )));
+                    }
+                }
+                Self::Steam(Steam::Link { runtimes, current })
+            }
             other => other,
         })
     }

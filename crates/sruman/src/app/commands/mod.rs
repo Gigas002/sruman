@@ -84,7 +84,7 @@ pub fn dispatch(app: &mut App, command: &Command) -> Result<u8, AppError> {
         Command::Doctor { runtimes } => doctor::doctor(app, runtimes),
         Command::Steam(command) => match command {
             Steam::Status => steam::status(app),
-            Steam::Link { runtimes } => steam::link(app, runtimes),
+            Steam::Link { runtimes, current } => steam::link(app, runtimes, *current),
             Steam::Unlink { runtimes } => steam::unlink(app, runtimes),
             Steam::Verify { runtimes, full } => steam::verify(app, runtimes, *full),
             Steam::Clean => steam::clean(app),

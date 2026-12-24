@@ -1,8 +1,9 @@
 //! `steam status|link|unlink` (D17): Steam on sruman's runtimes.
 
 use sruman_core::{
-    steam::{self, Slot, State, Steam, SteamError},
+    steam::{self, LinkTarget, Slot, State, Steam, SteamError},
     store::Installed,
+    version::RuntimeRef,
 };
 
 use super::super::{App, AppError};
@@ -216,10 +217,20 @@ fn for_each(
     }
 }
 
-/// `steam link [rt…]`.
-pub fn link(app: &mut App, names: &[String]) -> Result<u8, AppError> {
-    for_each(app, names, |app, steam, slot| {
-        let linked = steam.link(&app.store(), app.catalog(), slot)?;
+/// `steam link [rt[=build]…] [--current]`.
+pub fn link(app: &mut App, targets: &[RuntimeRef], current: bool) -> Result<u8, AppError> {
+    let names: Vec<String> = targets.iter().map(|r| r.name.clone()).collect();
+    for_each(app, &names, |app, steam, slot| {
+        let target = match targets
+            .iter()
+            .find(|r| r.name == slot.runtime)
+            .and_then(|r| r.build.as_ref())
+        {
+            Some(build) => LinkTarget::Build(build.clone()),
+            None if current => LinkTarget::Current,
+            None => LinkTarget::MatchSteam,
+        };
+        let linked = steam.link_to(&app.store(), app.catalog(), slot, &target)?;
         let label = format!("{} {}", linked.build.name, linked.build.build);
         if let Some(old) = &linked.damaged {
             tracing::warn!(runtime = old.name, build = %old.build, "updated in place by Steam");

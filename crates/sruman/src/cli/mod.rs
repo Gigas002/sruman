@@ -318,13 +318,19 @@ pub enum SteamCommand {
         #[command(flatten)]
         json: Json,
     },
-    /// Replace Steam's runtimes with links to the same builds, importing
-    /// Steam's copy of a build sruman doesn't have. Steam must not run.
+    /// Replace Steam's runtimes with links to builds in the store: the same
+    /// builds by default (importing Steam's copy when missing), a runtime's
+    /// `current` build with `--current`, or an exact `<rt>=<build>`. Steam
+    /// must not run.
     Link {
-        /// Runtimes to link (`steamrt3c` is the client's); all without
-        /// arguments.
-        #[arg(value_parser = runtime_name)]
-        runtimes: Vec<String>,
+        /// Runtimes to link (`steamrt3c` is the client's), optionally
+        /// `=build`; all without arguments.
+        #[arg(value_parser = runtime_ref)]
+        runtimes: Vec<RuntimeRef>,
+        /// Link to each runtime's `current` installed build instead of
+        /// matching Steam's copy.
+        #[arg(long)]
+        current: bool,
     },
     /// Put copies of the builds back in place of the links. Steam must not
     /// run.
@@ -586,7 +592,9 @@ fn command(command: Command, quiet: bool) -> (Cmd, bool) {
         Command::Doctor { runtimes } => plain(Cmd::Doctor { runtimes }),
         Command::Steam(steam) => match steam {
             SteamCommand::Status { json } => (Cmd::Steam(Steam::Status), json.get()),
-            SteamCommand::Link { runtimes } => plain(Cmd::Steam(Steam::Link { runtimes })),
+            SteamCommand::Link { runtimes, current } => {
+                plain(Cmd::Steam(Steam::Link { runtimes, current }))
+            }
             SteamCommand::Unlink { runtimes } => plain(Cmd::Steam(Steam::Unlink { runtimes })),
             SteamCommand::Verify { runtimes, full } => {
                 plain(Cmd::Steam(Steam::Verify { runtimes, full }))

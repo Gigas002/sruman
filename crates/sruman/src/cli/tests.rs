@@ -512,3 +512,30 @@ fn provide_umu_takes_a_runtime_or_an_app_id() {
         assert!(parse(args).is_err(), "{args:?}");
     }
 }
+
+#[test]
+fn steam_link_accepts_builds_and_current() {
+    assert_eq!(
+        plain(&["steam", "link"]),
+        Cmd::Steam(Steam::Link {
+            runtimes: Vec::new(),
+            current: false,
+        })
+    );
+    assert_eq!(
+        plain(&["steam", "link", "--current", "sniper"]),
+        Cmd::Steam(Steam::Link {
+            runtimes: vec![rt("sniper")],
+            current: true,
+        })
+    );
+    assert_eq!(
+        plain(&["steam", "link", "sniper=3.0.1", "steamrt4"]),
+        Cmd::Steam(Steam::Link {
+            runtimes: vec![rt("sniper=3.0.1"), rt("steamrt4")],
+            current: false,
+        })
+    );
+    let message = error(&["steam", "link", "sniper=bad"]).render().to_string();
+    assert!(message.contains("is not a build id"), "{message}");
+}

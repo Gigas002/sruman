@@ -120,3 +120,44 @@ fn names_and_launches() {
         Command::Status
     );
 }
+
+#[test]
+fn steam_link_rejects_conflicting_targets() {
+    let link = |specs: &[&str], current: bool| {
+        Command::Steam(Steam::Link {
+            runtimes: specs.iter().map(|s| s.parse().unwrap()).collect(),
+            current,
+        })
+    };
+
+    assert!(link(&["sniper"], true).resolve(&ctx(None)).is_ok());
+    assert!(
+        link(&["sniper=3.0.1", "steamrt4"], false)
+            .resolve(&ctx(None))
+            .is_ok()
+    );
+    assert!(
+        link(&["sniper=3.0.1", "sniper=3.0.1"], false)
+            .resolve(&ctx(None))
+            .is_ok()
+    );
+
+    let err = link(&["sniper=3.0.1"], true)
+        .resolve(&ctx(None))
+        .unwrap_err()
+        .to_string();
+    assert!(err.contains("`--current`"), "{err}");
+    assert!(err.contains("sniper=3.0.1"), "{err}");
+
+    let err = link(&["sniper=3.0.1", "sniper=3.0.2"], false)
+        .resolve(&ctx(None))
+        .unwrap_err()
+        .to_string();
+    assert!(err.contains("different targets"), "{err}");
+
+    let err = link(&["sniper", "sniper=3.0.2"], false)
+        .resolve(&ctx(None))
+        .unwrap_err()
+        .to_string();
+    assert!(err.contains("different targets"), "{err}");
+}
