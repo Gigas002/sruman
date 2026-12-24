@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-24
+
 ### Added
 
 - `sruman steam link` accepts `<rt>=<build>` pins and `--current` to point
