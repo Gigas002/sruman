@@ -1359,7 +1359,7 @@ accept `rt=<build>` pins, and add `--current` to link to each runtime's `current
 (always symlinking the concrete `<build_id>` directory, never `current`). No new Cargo
 features or crate dependencies (`sruman-core::steam` + `sruman` CLI/settings/app).
 
-- [ ] **8.1** `sruman_core::steam::LinkTarget` (`MatchSteam`, `Current`, `Build(BuildId)`)
+- [x] **8.1** `sruman_core::steam::LinkTarget` (`MatchSteam`, `Current`, `Build(BuildId)`)
       and `Steam::link_to`: switch an existing link, Steam's copy, or a `Changed` slot to
       a target store build after verifying it (refusing in-use slots, foreign links,
       damaged/rewritten targets, and missing builds); `Steam::link` delegates to

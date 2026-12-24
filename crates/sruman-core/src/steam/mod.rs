@@ -172,7 +172,21 @@ impl Slot {
     }
 }
 
-/// The result of [`Steam::link`].
+/// Which build in the store [`Steam::link_to`] points a slot at.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum LinkTarget {
+    /// The build Steam's folder already holds, importing Steam's copy when
+    /// the store lacks it.
+    #[default]
+    MatchSteam,
+    /// The runtime's `current` installed build in the store (still linked
+    /// directly to its build directory, never through `current`).
+    Current,
+    /// Exactly this installed build in the store.
+    Build(BuildId),
+}
+
+/// The result of [`Steam::link`] or [`Steam::link_to`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Linked {
     /// The build the slot links to now.
@@ -337,22 +351,42 @@ impl Steam {
         catalog: &Catalog,
         slot: &Slot,
     ) -> Result<Linked, SteamError> {
+        self.link_to(store, catalog, slot, &LinkTarget::MatchSteam)
+    }
+
+    /// Replaces the slot's runtime with a link to the build chosen by
+    /// `target`: [`LinkTarget::MatchSteam`] matches Steam's own copy
+    /// (importing it when missing), [`LinkTarget::Current`] links the
+    /// runtime's `current` build, and [`LinkTarget::Build`] links an exact
+    /// installed build. Links always name the build directory, never
+    /// `current`, and every target build is verified against its file list
+    /// before Steam's slot changes.
+    pub fn link_to(
+        &self,
+        store: &Store,
+        catalog: &Catalog,
+        slot: &Slot,
+        target: &LinkTarget,
+    ) -> Result<Linked, SteamError> {
         if self.running() {
             return Err(SteamError::Running);
         }
+        match target {
+            LinkTarget::MatchSteam => self.link_matching(store, catalog, slot),
+            LinkTarget::Current => self.link_store_build(store, slot, None),
+            LinkTarget::Build(build) => self.link_store_build(store, slot, Some(build)),
+        }
+    }
+
+    fn link_matching(
+        &self,
+        store: &Store,
+        catalog: &Catalog,
+        slot: &Slot,
+    ) -> Result<Linked, SteamError> {
         let (source, damaged) = match slot.state(store)? {
             State::Linked(build) => {
-                // A link through `current` would move with `upgrade`.
-                let exact = fs::read_link(&slot.path).is_ok_and(|target| target == build.dir);
-                if !exact {
-                    swap_in_link(&slot.path, &build.dir)?;
-                }
-                return Ok(Linked {
-                    build,
-                    changed: !exact,
-                    imported: false,
-                    damaged: None,
-                });
+                return ensure_exact_link(slot, build);
             }
             State::Foreign(target) => {
                 return Err(SteamError::Foreign {
@@ -383,15 +417,12 @@ impl Steam {
             name: found.name.clone(),
             build: Some(found.build.clone()),
         };
-        let damaged_build = |build: &Installed, count| SteamError::Damaged {
-            name: build.name.clone(),
-            build: build.build.clone(),
-            count,
-            path: slot.path.clone(),
-        };
         let (build, imported) = match store.resolve(&wanted) {
-            // The updated build would be imported over itself.
-            Ok(build) if damaged.as_ref() == Some(&build) => return Err(damaged_build(&build, 0)),
+            // The updated build would be imported over itself, or a store
+            // build Steam previously overwrote.
+            Ok(build) if damaged.as_ref() == Some(&build) || is_rewritten(&build) => {
+                return Err(damaged_build(&build, 0, &slot.path));
+            }
             Ok(build) => (build, false),
             Err(_) => (
                 import::import(
@@ -405,16 +436,64 @@ impl Steam {
                 true,
             ),
         };
-        if let Some(report) = store.verify(&build, Depth::Presence)?
-            && !report.problems.is_empty()
-        {
-            return Err(damaged_build(&build, report.problems.len()));
-        }
+        verify_for_slot(store, &build, &slot.path)?;
         swap_in_link(&slot.path, &build.dir)?;
         Ok(Linked {
             build,
             changed: true,
             imported,
+            damaged,
+        })
+    }
+
+    fn link_store_build(
+        &self,
+        store: &Store,
+        slot: &Slot,
+        pin: Option<&BuildId>,
+    ) -> Result<Linked, SteamError> {
+        let (existing, in_use_dir, damaged) = match slot.state(store)? {
+            State::Foreign(target) => {
+                return Err(SteamError::Foreign {
+                    path: slot.path.clone(),
+                    target,
+                });
+            }
+            State::Linked(build) => {
+                let dir = build.dir.clone();
+                (Some(build), dir, None)
+            }
+            State::Copy(_) => (None, slot.path.clone(), None),
+            State::Changed { build, .. } => (
+                None,
+                fs::canonicalize(&build.dir).map_err(io_err(&build.dir))?,
+                Some(build),
+            ),
+        };
+        let wanted = RuntimeRef {
+            name: slot.runtime.clone(),
+            build: pin.cloned(),
+        };
+        if let Some(current) = existing {
+            let resolved = store.resolve(&wanted)?;
+            if resolved.build == current.build {
+                return ensure_exact_link(slot, current);
+            }
+        }
+        if Store::dir_in_use(&in_use_dir) {
+            return Err(SteamError::InUse(slot.path.clone()));
+        }
+        let _lock = store.lock()?;
+        let build = store.resolve(&wanted)?;
+        if damaged.as_ref() == Some(&build) || is_rewritten(&build) {
+            return Err(damaged_build(&build, 0, &slot.path));
+        }
+        verify_for_slot(store, &build, &slot.path)?;
+        swap_in_link(&slot.path, &build.dir)?;
+        Ok(Linked {
+            build,
+            changed: true,
+            imported: false,
             damaged,
         })
     }
@@ -462,15 +541,52 @@ pub fn rewritten(store: &Store) -> Result<Vec<Installed>, StoreError> {
     let mut out = Vec::new();
     for name in names {
         for build in store.installed_of(name)? {
-            let now = fs::canonicalize(&build.dir)
-                .ok()
-                .and_then(|dir| import::depot_build(&dir).ok());
-            if now.is_some_and(|now| now != build.build) {
+            if is_rewritten(&build) {
                 out.push(build);
             }
         }
     }
     Ok(out)
+}
+
+fn is_rewritten(build: &Installed) -> bool {
+    fs::canonicalize(&build.dir)
+        .ok()
+        .and_then(|dir| import::depot_build(&dir).ok())
+        .is_some_and(|now| now != build.build)
+}
+
+fn damaged_build(build: &Installed, count: usize, slot_path: &Path) -> SteamError {
+    SteamError::Damaged {
+        name: build.name.clone(),
+        build: build.build.clone(),
+        count,
+        path: slot_path.to_owned(),
+    }
+}
+
+fn verify_for_slot(store: &Store, build: &Installed, slot_path: &Path) -> Result<(), SteamError> {
+    if let Some(report) = store.verify(build, Depth::Presence)?
+        && !report.problems.is_empty()
+    {
+        return Err(damaged_build(build, report.problems.len(), slot_path));
+    }
+    Ok(())
+}
+
+/// Ensures an already-linked slot points directly at `build.dir`, never
+/// through `current` (which would move with `upgrade`).
+fn ensure_exact_link(slot: &Slot, build: Installed) -> Result<Linked, SteamError> {
+    let exact = fs::read_link(&slot.path).is_ok_and(|target| target == build.dir);
+    if !exact {
+        swap_in_link(&slot.path, &build.dir)?;
+    }
+    Ok(Linked {
+        build,
+        changed: !exact,
+        imported: false,
+        damaged: None,
+    })
 }
 
 /// The `path` values of Steam's `libraryfolders.vdf`.

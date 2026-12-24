@@ -57,6 +57,21 @@ impl World {
             .link(&self.store, &self.catalog, &self.slot(runtime))
             .unwrap()
     }
+
+    fn install_in_store(&self, name: &str, build: &str) -> Installed {
+        let dir = self.tmp.path().join(format!("src-{name}-{build}"));
+        self.steam_copy(&dir, name, build);
+        let lock = self.store.lock().unwrap();
+        import::import(
+            &self.store,
+            &lock,
+            &self.catalog,
+            &dir,
+            None,
+            ImportMode::Copy,
+        )
+        .unwrap()
+    }
 }
 
 fn id(text: &str) -> BuildId {
@@ -329,4 +344,163 @@ fn locate_prefers_the_configured_dir() {
     let found = Steam::locate(None, &home, &data).unwrap();
     assert_eq!(found.root(), fs::canonicalize(w.steam.root()).unwrap());
     assert!(Steam::locate(Some(&data), &home, &data).is_none());
+}
+
+#[test]
+fn link_to_current_repoints_linked_slot_and_replaces_copy() {
+    let w = World::new();
+    let old = w.link("steamrt4").build;
+    let newer = w.install_in_store("steamrt4", "4.0.2");
+    assert!(newer.is_current);
+
+    let slot = w.slot("steamrt4");
+    // Default MatchSteam keeps the linked build.
+    let same = w.link("steamrt4");
+    assert!(!same.changed);
+    assert_eq!(same.build.build, old.build);
+
+    // LinkTarget::Current switches to the newest installed build, pointing
+    // directly at its build directory (never `current`).
+    let moved = w
+        .steam
+        .link_to(&w.store, &w.catalog, &slot, &LinkTarget::Current)
+        .unwrap();
+    assert!(moved.changed && !moved.imported && moved.damaged.is_none());
+    assert_eq!(moved.build.build, id("4.0.2"));
+    assert_eq!(fs::read_link(&slot.path).unwrap(), newer.dir);
+
+    // Calling again is a no-op.
+    let again = w
+        .steam
+        .link_to(&w.store, &w.catalog, &slot, &LinkTarget::Current)
+        .unwrap();
+    assert!(!again.changed && !again.imported);
+
+    // Replacing Steam's copy directly skips importing Steam's old build.
+    let client_new = w.install_in_store("steamrt3c", "3c.0.2");
+    let client_slot = w.slot("steamrt3c");
+    let linked = w
+        .steam
+        .link_to(&w.store, &w.catalog, &client_slot, &LinkTarget::Current)
+        .unwrap();
+    assert!(linked.changed && !linked.imported);
+    assert_eq!(linked.build.build, id("3c.0.2"));
+    assert_eq!(fs::read_link(&client_slot.path).unwrap(), client_new.dir);
+    assert_eq!(w.store.installed_of("steamrt3c").unwrap().len(), 1);
+}
+
+#[test]
+fn link_to_explicit_build_pins_downgrades_and_errors_when_missing() {
+    let w = World::new();
+    let slot = w.slot("steamrt4");
+    // Runtime not installed in store yet: Current fails and leaves copy alone.
+    let err = w
+        .steam
+        .link_to(&w.store, &w.catalog, &slot, &LinkTarget::Current)
+        .unwrap_err();
+    assert!(
+        matches!(err, SteamError::Store(StoreError::NotInstalled { .. })),
+        "{err}"
+    );
+    assert!(matches!(slot.state(&w.store).unwrap(), State::Copy(_)));
+
+    let b1 = w.install_in_store("steamrt4", "4.0.1");
+    let b2 = w.install_in_store("steamrt4", "4.0.2");
+
+    let linked = w
+        .steam
+        .link_to(&w.store, &w.catalog, &slot, &LinkTarget::Build(id("4.0.2")))
+        .unwrap();
+    assert!(linked.changed && !linked.imported);
+    assert_eq!(fs::read_link(&slot.path).unwrap(), b2.dir);
+
+    // Can move back to an older installed build.
+    let down = w
+        .steam
+        .link_to(&w.store, &w.catalog, &slot, &LinkTarget::Build(id("4.0.1")))
+        .unwrap();
+    assert!(down.changed && !down.imported);
+    assert_eq!(fs::read_link(&slot.path).unwrap(), b1.dir);
+
+    // Missing build leaves the slot where it was.
+    let err = w
+        .steam
+        .link_to(
+            &w.store,
+            &w.catalog,
+            &slot,
+            &LinkTarget::Build(id("4.0.99")),
+        )
+        .unwrap_err();
+    assert!(
+        matches!(err, SteamError::Store(StoreError::BuildMissing { .. })),
+        "{err}"
+    );
+    assert_eq!(fs::read_link(&slot.path).unwrap(), b1.dir);
+}
+
+#[test]
+fn link_to_checks_damaged_rewritten_changed_foreign_and_in_use() {
+    let w = World::new();
+    let old = w.link("steamrt4").build;
+    let newer = w.install_in_store("steamrt4", "4.0.2");
+    let slot = w.slot("steamrt4");
+
+    // Damaged target build is refused without moving the slot.
+    fs::write(newer.dir.join("run"), "corrupt").unwrap();
+    let err = w
+        .steam
+        .link_to(&w.store, &w.catalog, &slot, &LinkTarget::Current)
+        .unwrap_err();
+    assert!(matches!(err, SteamError::Damaged { count: 1, .. }), "{err}");
+    assert_eq!(fs::read_link(&slot.path).unwrap(), old.dir);
+
+    // A clean newer build works, including from a Changed slot (reporting the
+    // overwritten old build as damaged).
+    let clean = w.install_in_store("steamrt4", "4.0.3");
+    fake_container(&old.dir, "steamrt4", "4.0.9");
+    let moved = w
+        .steam
+        .link_to(&w.store, &w.catalog, &slot, &LinkTarget::Current)
+        .unwrap();
+    assert!(moved.changed && !moved.imported);
+    assert_eq!(moved.build.build, id("4.0.3"));
+    assert_eq!(moved.damaged.as_ref().map(|b| &b.build), Some(&old.build));
+    assert_eq!(fs::read_link(&slot.path).unwrap(), clean.dir);
+
+    // Linking directly to the rewritten build is refused.
+    let err = w
+        .steam
+        .link_to(&w.store, &w.catalog, &slot, &LinkTarget::Build(id("4.0.1")))
+        .unwrap_err();
+    assert!(matches!(err, SteamError::Damaged { count: 0, .. }), "{err}");
+    assert_eq!(fs::read_link(&slot.path).unwrap(), clean.dir);
+
+    // A slot whose linked build is in use by pressure-vessel is refused.
+    // An unopenable `var/tmp-*/.ref` counts as in use (see `held_by_pressure_vessel`).
+    let ref_path = clean.dir.join("var/tmp-run/.ref");
+    fs::create_dir_all(&ref_path).unwrap();
+    let b4 = w.install_in_store("steamrt4", "4.0.4");
+    let err = w
+        .steam
+        .link_to(&w.store, &w.catalog, &slot, &LinkTarget::Current)
+        .unwrap_err();
+    assert!(matches!(err, SteamError::InUse(_)), "{err}");
+    assert_eq!(fs::read_link(&slot.path).unwrap(), clean.dir);
+    fs::remove_dir(&ref_path).unwrap();
+    let moved = w
+        .steam
+        .link_to(&w.store, &w.catalog, &slot, &LinkTarget::Current)
+        .unwrap();
+    assert!(moved.changed && moved.build.build == id("4.0.4"));
+    assert_eq!(fs::read_link(&slot.path).unwrap(), b4.dir);
+
+    // Foreign link is still refused.
+    fs::remove_file(&slot.path).unwrap();
+    symlink("/nowhere", &slot.path).unwrap();
+    let err = w
+        .steam
+        .link_to(&w.store, &w.catalog, &slot, &LinkTarget::Current)
+        .unwrap_err();
+    assert!(matches!(err, SteamError::Foreign { .. }), "{err}");
 }
