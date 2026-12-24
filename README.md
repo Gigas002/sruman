@@ -70,6 +70,7 @@ sruman status / stop hollow-knight        # running games / stop one
 sruman shell -p steamrt4                  # a shell in the profile's runtime and prefix
 sruman provide-umu --appid 4183110        # hand steamrt4 to umu (UMU_FOLDERS_PATH, no umu downloads)
 sruman steam link                         # Steam on sruman's runtimes (links in place of Steam's copies)
+sruman steam link --current sniper        # point Steam's sniper at sruman's current build (or sniper=<build>)
 sruman steam status / verify / clean      # what Steam links to; check; drop builds Steam wrote over
 sruman doctor                             # check the system (user namespaces, runtime self-test)
 ```

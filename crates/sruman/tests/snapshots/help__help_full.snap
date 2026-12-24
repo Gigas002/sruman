@@ -1,5 +1,5 @@
 ---
-source: sruman/tests/help.rs
+source: crates/sruman/tests/help.rs
 expression: out
 ---
 ===== sruman --help
@@ -1079,7 +1079,7 @@ Usage: sruman steam [OPTIONS] <COMMAND>
 
 Commands:
   status  Steam's runtimes: linked to which build, or Steam's own copy
-  link    Replace Steam's runtimes with links to the same builds, importing Steam's copy of a build sruman doesn't have. Steam must not run
+  link    Replace Steam's runtimes with links to builds in the store: the same builds by default (importing Steam's copy when missing), a runtime's `current` build with `--current`, or an exact `<rt>=<build>`. Steam must not run
   unlink  Put copies of the builds back in place of the links. Steam must not run
   verify  Check the builds Steam links to against their file lists
   clean   Remove builds Steam updated in place and no longer links to
@@ -1136,15 +1136,18 @@ Options:
           Print help
 
 ===== sruman steam link --help
-Replace Steam's runtimes with links to the same builds, importing Steam's copy of a build sruman doesn't have. Steam must not run
+Replace Steam's runtimes with links to builds in the store: the same builds by default (importing Steam's copy when missing), a runtime's `current` build with `--current`, or an exact `<rt>=<build>`. Steam must not run
 
 Usage: sruman steam link [OPTIONS] [RUNTIMES]...
 
 Arguments:
   [RUNTIMES]...
-          Runtimes to link (`steamrt3c` is the client's); all without arguments
+          Runtimes to link (`steamrt3c` is the client's), optionally `=build`; all without arguments
 
 Options:
+      --current
+          Link to each runtime's `current` installed build instead of matching Steam's copy
+
   -y, --yes
           Answer every prompt with its default
 

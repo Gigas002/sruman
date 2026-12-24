@@ -32,7 +32,7 @@ These need the `download` feature (on by default) unless noted.
 | `sruman import` | Install from a local archive (`SteamLinuxRuntime_4.tar.xz`, needs `download`) or a runtime directory (Steam's or umu's copy). `--link` registers a directory in place instead of copying it; sruman never deletes a linked build's files. |
 | `sruman provide-umu` | Make a runtime umu's folder (`$XDG_DATA_HOME/sruman/umu/<variant>/`, a view of the build), so umu runs it and never downloads its own: `provide-umu steamrt4`, or `--appid 4183110` as Proton's `toolmanifest.vdf` names it. Point umu's `UMU_FOLDERS_PATH` (lootrs: `umu_folders`) at sruman's data directory to use it. |
 | `sruman steam status` | Steam's runtimes (its client's `steamrt3c`, and the game runtimes in each library): linked to which build, or Steam's own copy. Works without `download`. |
-| `sruman steam link` | Replace Steam's runtimes (all, or the named ones) with links to the same builds in the store, importing Steam's copy of a build sruman doesn't have; see [Steam](#steam). Steam must not run. Works without `download`. |
+| `sruman steam link` | Replace Steam's runtimes (all, or the named ones) with links to builds in the store: the same builds by default (importing Steam's copy when missing), each runtime's `current` build with `--current`, or an exact `<rt>=<build>`; see [Steam](#steam). Steam must not run. Works without `download`. |
 | `sruman steam unlink` | Put copies of the builds back in place of the links, so Steam has its own runtimes again. Steam must not run. Works without `download`. |
 | `sruman steam verify` | Check the builds Steam links to (all, or the named runtimes) as `verify` does; `--full` also checks every file's SHA-256. A build Steam updated in place fails. Works without `download`. |
 | `sruman steam clean` | Remove the builds Steam updated in place and no longer links to (what `steam link` leaves after a Steam update). Works without `download`. |
@@ -173,7 +173,12 @@ a missing runtime back, so deleting them doesn't last.
 sruman's store: Steam follows the link and finds the files it expects, and
 runs its client and games on sruman's runtimes. A build sruman doesn't have
 yet is imported from Steam's copy (nothing is downloaded); every build is
-checked against its file list before Steam's copy is replaced.
+checked against its file list before Steam's copy is replaced. To point
+Steam at a newer or specific build already in the store instead of matching
+Steam's copy, pass `--current` (for each runtime's `current` build) or
+`<rt>=<build>` (e.g. `sruman steam link --current sniper` or
+`sruman steam link sniper=3.0.20261021.266025`); Steam's startup check may
+still overwrite a mismatched client runtime (`steamrt3c`) in place.
 
 - A link names one build, not `current`: `upgrade` doesn't move a runtime
   under Steam.

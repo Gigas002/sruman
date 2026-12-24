@@ -1364,7 +1364,7 @@ features or crate dependencies (`sruman-core::steam` + `sruman` CLI/settings/app
       a target store build after verifying it (refusing in-use slots, foreign links,
       damaged/rewritten targets, and missing builds); `Steam::link` delegates to
       `MatchSteam`. Unit tests in `steam/tests.rs`.
-- [ ] **8.2** `sruman steam link [rt[=build]…] [--current]` in `cli`, `settings::command`,
+- [x] **8.2** `sruman steam link [rt[=build]…] [--current]` in `cli`, `settings::command`,
       and `app::commands::steam`: parse `RuntimeRef` + `--current`, reject `--current`
       with `=build` and conflicting duplicate builds (exit 2), update help snapshots,
       `docs/USAGE.md`, and `README.md`, with CLI unit and integration tests.

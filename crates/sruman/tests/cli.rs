@@ -681,6 +681,66 @@ fn steam_link_status_and_unlink() {
 }
 
 #[test]
+fn steam_link_current_and_pinned_builds() {
+    let s = Sruman::new();
+    let common = s.root().join("data/Steam/steamapps/common");
+    fs::create_dir_all(&common).unwrap();
+    let slot = common.join("SteamLinuxRuntime_sniper");
+    let make_sniper = |dir: &Path, build: &str| {
+        fs::create_dir_all(dir.join(format!("sniper_platform_{build}/files"))).unwrap();
+        fs::write(dir.join("run"), "#!/bin/sh\n").unwrap();
+        fs::write(
+            dir.join("VERSIONS.txt"),
+            format!("#Name\tVersion\ndepot\t{build}\n"),
+        )
+        .unwrap();
+    };
+    make_sniper(&slot, "3.0.1");
+
+    // Import Steam's old copy and link it (default MatchSteam).
+    let (out, _) = expect(&s.run(&["steam", "link", "sniper"]), 0);
+    assert_eq!(
+        out,
+        "linked sniper 3.0.1 for Steam (imported Steam's copy)\n"
+    );
+
+    // Install a newer build into the store (making it `current`).
+    let newer_src = s.root().join("newer-sniper");
+    make_sniper(&newer_src, "3.0.2");
+    expect(&s.run(&["import", newer_src.to_str().unwrap()]), 0);
+
+    // Bare `steam link` keeps the already-linked build.
+    let (out, _) = expect(&s.run(&["steam", "link", "sniper"]), 0);
+    assert_eq!(out, "sniper 3.0.1: linked already\n");
+
+    // `--current` moves the link to 3.0.2 (pointing to the concrete build dir).
+    let (out, _) = expect(&s.run(&["steam", "link", "--current", "sniper"]), 0);
+    assert_eq!(out, "linked sniper 3.0.2 for Steam\n");
+    let b1 = s.root().join("data/sruman/runtimes/sniper/3.0.1");
+    let b2 = s.root().join("data/sruman/runtimes/sniper/3.0.2");
+    assert_eq!(fs::read_link(&slot).unwrap(), b2);
+
+    // Explicit `rt=build` switches to that build (here back to 3.0.1).
+    let (out, _) = expect(&s.run(&["steam", "link", "sniper=3.0.1"]), 0);
+    assert_eq!(out, "linked sniper 3.0.1 for Steam\n");
+    assert_eq!(fs::read_link(&slot).unwrap(), b1);
+
+    // Missing build fails with exit 2 and leaves the slot on 3.0.1.
+    let (_, err) = expect(&s.run(&["steam", "link", "sniper=3.0.99"]), 2);
+    assert!(err.contains("is not installed"), "{err}");
+    assert_eq!(fs::read_link(&slot).unwrap(), b1);
+
+    // Contradictory CLI invocations fail with exit 2.
+    let (_, err) = expect(&s.run(&["steam", "link", "--current", "sniper=3.0.2"]), 2);
+    assert!(err.contains("`--current`"), "{err}");
+    let (_, err) = expect(
+        &s.run(&["steam", "link", "sniper=3.0.1", "sniper=3.0.2"]),
+        2,
+    );
+    assert!(err.contains("different targets"), "{err}");
+}
+
+#[test]
 fn steam_library_is_ignored_with_a_warning() {
     let s = Sruman::new();
     s.write_config("config.toml", "steam_library = \"~/games\"\n");
