@@ -12,7 +12,7 @@ license = "GPL-3.0-or-later"
 description = "Steam Linux Runtime manager: install and update runtimes, run native games in them through profiles and prefixes"
 keywords = ["steam", "runtime", "linux", "games", "pressure-vessel"]
 repository = "https://github.com/Gigas002/sruman"
-version = "0.3.0"
+version = "0.3.1"
 
 [workspace.dependencies]
 # CLI parsing (sruman): derive subcommands + counted flags

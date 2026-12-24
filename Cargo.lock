@@ -1569,7 +1569,7 @@ dependencies = [
 
 [[package]]
 name = "sruman"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "clap",
  "insta",
@@ -1591,7 +1591,7 @@ dependencies = [
 
 [[package]]
 name = "sruman-core"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "flate2",
  "libgameprofiles",
