@@ -231,3 +231,19 @@ versions; the manifests change for a new major. **Alternatives**: full `x.y.z`
 requirements (every update edits the manifests). **Cost**: the manifests no longer state
 the lowest version the code works with; a minimal-versions resolution could pick a release
 without an API the code uses.
+
+## 2026-12-24 `sruman steam link` accepts `rt=build` and `--current`
+
+**Decision** (the user, through the QA selector): `sruman steam link` keeps matching
+Steam's own build by default (`LinkTarget::MatchSteam`), and adds explicit target
+selection: `rt=<build>` links Steam's slot to that installed build in the store, and
+`--current` links the selected slots (all without arguments) to each runtime's `current`
+installed build (still pointing the symlink directly at the concrete `<build_id>`
+directory, never through `current`). `--current` cannot be combined with an explicit
+`=build` pin. **Why**: lets users point Steam at newer or pinned store builds (for example
+a newer `sniper`/`steamrt3` build installed by `sruman upgrade`) without changing the safe
+default for `steamrt3c`, where Steam's startup verification can overwrite a mismatched
+build in place. **Alternatives**: always linking to `current` by default (breaks the safe
+D17 default for `steamrt3c` and risks Steam overwriting store builds on startup). **Cost**:
+one extra flag (`--current`) or explicit `=build` pin when moving Steam to a newer store
+build; Steam may still overwrite a mismatched client runtime on startup.

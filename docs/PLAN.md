@@ -250,7 +250,7 @@ Bare `sruman` prints the help.
 | `clean [--all]`                           | Download cache of uninstalled builds / all archives; builds beyond `keep_versions` that aren't pinned or in use                      |
 | `import <archive\|dir> [--link]`          | Install from a local archive or directory (Steam's `SteamLinuxRuntime_sniper`, umu's `steamrt3`); `--link` registers it in place     |
 | `provide-umu <rt>[=build] \| --appid <id> [--json]` | Make the runtime umu's `<variant>` folder under `$XDG_DATA_HOME/sruman/umu/` (D15); prints the folders path and the build's hold lock |
-| `steam status\|link\|unlink\|verify\|clean [rt…]` | Steam's runtimes replaced by links to the store's builds, and back (D17)                                                              |
+| `steam status\|link\|unlink\|verify\|clean` | Steam's runtimes replaced by links to the store's builds, and back (D17); `link` takes `[rt[=build]…] [--current]` |
 
 ### Games, profiles, running
 
@@ -1349,6 +1349,25 @@ real processes, so they keep the real clock (DECISIONS.md, 2026-12-06).
 - [x] **7.3** The template's scripts and the `crates` gate in CI; AGENTS.md's commands;
       §0's Migration pending emptied. Release binaries stripped. `scripts/stress.sh 20`
       found two flaky CLI tests (7c8c1c2); then 11 binaries, 0 failures, twice.
+
+### Phase 8 — `steam link` to explicit or `current` builds (2026-12-24)
+
+Lets `sruman steam link` point Steam's runtime folders at a newer or pinned build in
+sruman's store without changing the safe D17 default (matching Steam's own build).
+Asked (the user, 2026-12-24, QA selector): keep bare `steam link` matching Steam's copy,
+accept `rt=<build>` pins, and add `--current` to link to each runtime's `current` build
+(always symlinking the concrete `<build_id>` directory, never `current`). No new Cargo
+features or crate dependencies (`sruman-core::steam` + `sruman` CLI/settings/app).
+
+- [ ] **8.1** `sruman_core::steam::LinkTarget` (`MatchSteam`, `Current`, `Build(BuildId)`)
+      and `Steam::link_to`: switch an existing link, Steam's copy, or a `Changed` slot to
+      a target store build after verifying it (refusing in-use slots, foreign links,
+      damaged/rewritten targets, and missing builds); `Steam::link` delegates to
+      `MatchSteam`. Unit tests in `steam/tests.rs`.
+- [ ] **8.2** `sruman steam link [rt[=build]…] [--current]` in `cli`, `settings::command`,
+      and `app::commands::steam`: parse `RuntimeRef` + `--current`, reject `--current`
+      with `=build` and conflicting duplicate builds (exit 2), update help snapshots,
+      `docs/USAGE.md`, and `README.md`, with CLI unit and integration tests.
 
 ---
 
