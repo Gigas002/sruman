@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- `sruman steam link` accepts `<rt>=<build>` pins and `--current` to point
+  Steam's runtime folders at a specific or `current` installed build in the
+  store (always linking directly to the build directory, never through
+  `current`); bare `sruman steam link` keeps matching Steam's own build.
+  `sruman_core::steam` exposes `LinkTarget` and `Steam::link_to`.
+
 ## [0.3.0] - 2026-12-22
 
 ### Changed
